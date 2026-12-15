@@ -1,0 +1,166 @@
+name: GhostSocket
+options:
+  bundleIdPrefix: pl.aysman
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+packages:
+  MRNG:
+    path: .
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm
+    from: "1.2.0"
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.6.0"
+
+targets:
+  GhostSocket:
+    type: application
+    platform: macOS
+    sources:
+      - App
+      - path: GhostSocket.icon
+      - GhostSocket
+    dependencies:
+      - package: MRNG
+        product: MRNGCore
+      - package: SwiftTerm
+        product: SwiftTerm
+      - package: Sparkle
+        product: Sparkle
+      # Embedded into Contents/PlugIns. Pastes files copied in a remote session into the Finder.
+      - target: RemoteClipboard
+    entitlements:
+      path: App/GhostSocket.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - AYS0000001.pl.aysman.GhostSocket
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        # No CFBundleLocalizations: the .lproj folders in App/Resources are the only list.
+        # Verified that a folder alone is enough for Bundle.localizations to report it, so
+        # adding a translation stays a one-folder change with no file to remember here.
+        # Version + build come from MARKETING_VERSION / CURRENT_PROJECT_VERSION
+        # in `settings.base` below — single source of truth, bump there only.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSHumanReadableCopyright: "Copyright © 2026 aysman. Based on mRemoteNXT 0.8 (Razvan Cremenescu). Released under GPL-2.0-or-later."
+        LSMinimumSystemVersion: "14.0"
+        NSHighResolutionCapable: true
+        LSApplicationCategoryType: public.app-category.utilities
+        # macOS 15+/Tahoe gate connections to LAN hosts behind the Local Network
+        # privacy permission; without this key the TCC prompt never appears and
+        # RDP/SSH to local servers fails at the TCP transport
+        # (ERRCONNECT_CONNECT_TRANSPORT_FAILED).
+        NSLocalNetworkUsageDescription: "GhostSocket connects to servers on your local network for RDP, SSH, Telnet, SFTP and HTTP sessions."
+        # enclosures point at GitHub Releases. SUPublicEDKey is the EdDSA public
+        # key (private key lives only in the build machine's login keychain).
+        # Automatic background checks are enabled (daily); updates are downloaded
+        # and installed only after prompting the user (SUAutomaticallyUpdate=false).
+        SUFeedURL: "https://raw.githubusercontent.com/aysman/GhostSocket-MAC/main/appcast.xml"
+        SUPublicEDKey: "Xqnl9yna3NPNI/hiOZX7ZjROL+3RHDyeiZtYg/6ZfKA="
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400
+        SUAutomaticallyUpdate: false
+        SUEnableInstallerLauncherService: false
+        SUEnableDownloaderService: false
+        # .rdp files and rdp:// links connect straight away, without being saved (File >
+        # Import RDP Files keeps them). Alternate rank: never made the default viewer for
+        # .rdp over the user's choice, just offered in Open With. The type is imported under
+        # Microsoft's own identifier so it is the same type whether or not Windows App is
+        # installed.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Remote Desktop Connection
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.microsoft.uti.rdpfile]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.microsoft.uti.rdpfile
+            UTTypeDescription: Remote Desktop Connection
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [rdp]
+              public.mime-type: [application/x-rdp]
+        CFBundleURLTypes:
+          - CFBundleURLName: pl.aysman.GhostSocket.rdp
+            CFBundleURLSchemes: [rdp]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.aysman.GhostSocket
+        PRODUCT_NAME: GhostSocket
+        ASSETCATALOG_COMPILER_APPICON_NAME: GhostSocket
+        MARKETING_VERSION: 2.1.10
+        CURRENT_PROJECT_VERSION: 2110
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGNING_ALLOWED: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "@executable_path/../Frameworks"
+          - "@loader_path/../Frameworks"
+        SWIFT_VERSION: "5.9"
+        SWIFT_OBJC_BRIDGING_HEADER: App/Bridging-Header.h
+        CLANG_ENABLE_MODULES: YES
+        HEADER_SEARCH_PATHS:
+          - /opt/homebrew/opt/freerdp/include/freerdp3
+          - /opt/homebrew/opt/freerdp/include/winpr3
+          - /opt/homebrew/opt/openssl@3/include
+        LIBRARY_SEARCH_PATHS:
+          - /opt/homebrew/opt/freerdp/lib
+          - /opt/homebrew/opt/openssl@3/lib
+        OTHER_LDFLAGS:
+          - -lfreerdp-client3
+          - -lfreerdp3
+          - -lwinpr3
+          # OSSL_PROVIDER_* (legacy provider load for NTLM/MD4) is called
+          # directly from RDPCore.c, so link libcrypto explicitly rather than
+          # relying on the transitive dep through FreeRDP.
+          - -lcrypto
+
+  # File Provider extension: shows what a remote session copied as placeholder files, and
+  # fetches their contents through the app when the Finder copies them. See
+  # App/RemoteClipboardServer.swift for the app's half.
+  RemoteClipboard:
+    type: app-extension
+    platform: macOS
+    sources:
+      - FileProvider
+      - path: App/RemoteClipboardShared.swift
+    info:
+      path: FileProvider/Info.plist
+      properties:
+        CFBundleDisplayName: GhostSocket Remote Clipboard
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSHumanReadableCopyright: "Copyright © 2026 aysman. Based on mRemoteNXT 0.8 (Razvan Cremenescu). Released under GPL-2.0-or-later."
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.fileprovider-nonui
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).FileProviderExtension"
+          NSExtensionFileProviderDocumentGroup: AYS0000001.pl.aysman.GhostSocket
+          NSExtensionFileProviderSupportsEnumeration: true
+    # XcodeGen writes this file from `properties` on every generate — a path alone gets it
+    # overwritten with an empty dict, and an extension without the sandbox never loads.
+    # Sandbox: app extensions must run sandboxed. Group: shared with the app
+    # (build/entitlements.plist); team-prefixed, so no provisioning profile is needed.
+    entitlements:
+      path: FileProvider/RemoteClipboard.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - AYS0000001.pl.aysman.GhostSocket
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.aysman.GhostSocket.RemoteClipboard
+        PRODUCT_NAME: RemoteClipboard
+        MARKETING_VERSION: 2.1.10
+        CURRENT_PROJECT_VERSION: 2110
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGNING_ALLOWED: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "@executable_path/../Frameworks"
+          - "@loader_path/../Frameworks"
+        SWIFT_VERSION: "5.9"

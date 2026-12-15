@@ -1,0 +1,930 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		03CF33BA74A3872475E230F6 /* SessionHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D211C6F383EB1810FD31BC /* SessionHostView.swift */; };
+		0BF0E54640D8B111C8DD1BD2 /* Virtual Machine.png in Resources */ = {isa = PBXBuildFile; fileRef = 518388510DFCD3B693B5E11A /* Virtual Machine.png */; };
+		0CA84058E833462C21BD83BF /* Build Server.png in Resources */ = {isa = PBXBuildFile; fileRef = 716BFF638BB4528A410AEEE0 /* Build Server.png */; };
+		0D94E226F54A386A4C0A47FF /* RemoteClipboardServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ECFAD38901D0B2004A031E6 /* RemoteClipboardServer.swift */; };
+		0E18DB3FC228C26C79080806 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C971217B07FD6E37F42C8325 /* Localizable.strings */; };
+		1345F896145AB88A6323692D /* Terminal Server.png in Resources */ = {isa = PBXBuildFile; fileRef = 9766D2EB8A65C15038EABF73 /* Terminal Server.png */; };
+		141F96B3D18EF24541C7346F /* Finance.png in Resources */ = {isa = PBXBuildFile; fileRef = B48222595ACB559F5A0F38BC /* Finance.png */; };
+		1C2DCA0AE7E74DB8A5D8EC89 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = D7F3ED2872D361C303A01618 /* SwiftTerm */; };
+		21DF5242F0D01AA38915B282 /* ConnectionInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CAFBCF14F3B8A1745E17D13 /* ConnectionInfo.swift */; };
+		257D75FADF091958A3A4C588 /* Backup.png in Resources */ = {isa = PBXBuildFile; fileRef = 2F7F6922995E7947720C8729 /* Backup.png */; };
+		2D219D3DBE526273449E2529 /* NetworkSyntaxHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B7E8FC598C7F8140543C9A /* NetworkSyntaxHighlighter.swift */; };
+		2DA6EC683EBCD887F05795E1 /* GhostSocketFolderGraphValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC1C73F2619D87BD4850271 /* GhostSocketFolderGraphValidator.swift */; };
+		2DB524660F2E97F9D63284E5 /* SessionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D40D562F544F90E1B13CE69 /* SessionViews.swift */; };
+		3183603D9E4C58AC0019592E /* IconLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5EE6C1273A4EF2733B5E5C5 /* IconLibrary.swift */; };
+		3242AEB4D56F8B3DDA4D0B70 /* mRemoteNG.png in Resources */ = {isa = PBXBuildFile; fileRef = D4C8B624D442CA8E0BA56907 /* mRemoteNG.png */; };
+		3333C63B7DAEC659C2CE068F /* Remote Desktop.png in Resources */ = {isa = PBXBuildFile; fileRef = 78F0A1963BAF9572CD987AD4 /* Remote Desktop.png */; };
+		39A3D9523BC517DC4C2FC432 /* RDPView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EAB7F7F407D5BEBA9C217BE /* RDPView.swift */; };
+		39D68392B44C228EF51CB7C8 /* mRemote.png in Resources */ = {isa = PBXBuildFile; fileRef = 7ABB623EC98267130603A3E6 /* mRemote.png */; };
+		3B9525B8920F56CA56F93E0B /* WiFi.png in Resources */ = {isa = PBXBuildFile; fileRef = 35D525F322F7A021046C5871 /* WiFi.png */; };
+		3F07D4D5F9E32484EA39A0E9 /* EditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78F94F0EF024505365878B8F /* EditorSheet.swift */; };
+		400A459946632233D14096EB /* GhostSocketIntuneSafeSecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D4FF9FA8400CC8D13F4625D /* GhostSocketIntuneSafeSecretStore.swift */; };
+		4094C3433CF0A1C6B9AA2691 /* RDPLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4F5B344DF41D11BF112BFB2 /* RDPLaunch.swift */; };
+		412E9590FCB3AAA53F42D1B5 /* GhostSocketSessionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6B07F72757327FA1D642B59 /* GhostSocketSessionBridge.swift */; };
+		414BF56350EBFDE6670DA9A7 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF71339719C8DC5AB8B5AF11 /* AppModel.swift */; };
+		44A542D4EF223F03D327A2DB /* TerminalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 143335D7EDC2C28F73F7E8DE /* TerminalView.swift */; };
+		452E0ECD4C92BACC8DB03D3E /* Web Server.png in Resources */ = {isa = PBXBuildFile; fileRef = 4E1979CBA6845E0E12358061 /* Web Server.png */; };
+		4C53A01C2DB95606D1CA7EB7 /* GhostSocket.icon in Resources */ = {isa = PBXBuildFile; fileRef = F249D67FFDF1340D9A04EE13 /* GhostSocket.icon */; };
+		4D4E4338AAE57A11D3BE9997 /* HTTPView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CBB67A770779454D9761B3A /* HTTPView.swift */; };
+		4E9A1EAECB6173378A011D92 /* File Server.png in Resources */ = {isa = PBXBuildFile; fileRef = C414E8735914A7972F3ABD9C /* File Server.png */; };
+		53C4D27B4C71F78CC07B6B0D /* PasswordManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3E2824E8FA2540DEA80028 /* PasswordManagerView.swift */; };
+		57210ED740D60962C4D4BF74 /* SSH.png in Resources */ = {isa = PBXBuildFile; fileRef = 8D1A9E91F57DDC6349F38F99 /* SSH.png */; };
+		5D4A987891E4334E8B504B4E /* Telnet.png in Resources */ = {isa = PBXBuildFile; fileRef = E10978B2DDC524D957DD6CA6 /* Telnet.png */; };
+		689A6016B4A539B47C4D87F4 /* build_local.sh in Resources */ = {isa = PBXBuildFile; fileRef = 743408F248D106FEB9E1A0BE /* build_local.sh */; };
+		6A9C3C6AAA9DA61963038065 /* Fax.png in Resources */ = {isa = PBXBuildFile; fileRef = 70616D69DED76578348FDAB6 /* Fax.png */; };
+		6E2B0AADA767FAE186849E98 /* Test Server.png in Resources */ = {isa = PBXBuildFile; fileRef = 0F52DEDBE690769D07BBAAB7 /* Test Server.png */; };
+		6F970526CADE1DFAC495A797 /* Domain Controller.png in Resources */ = {isa = PBXBuildFile; fileRef = 457AF0734FADA7C95C353149 /* Domain Controller.png */; };
+		71F53C5D0C4531778334A0E5 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26AB1A4DB52B061248037E06 /* Updater.swift */; };
+		795BE7D2DB01101F848736F8 /* Router.png in Resources */ = {isa = PBXBuildFile; fileRef = 1F645AC46AD50BDEEB896095 /* Router.png */; };
+		7B69148FB4D86DEFB9688F09 /* MasterPassword.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BFB2C32055FA078C2042034 /* MasterPassword.swift */; };
+		7BB0C8C04C9DAB9D9E3D0D9F /* WhatsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03EBC1AB402F67BE79270535 /* WhatsNew.swift */; };
+		7C67AE4663E00060ADF76CE2 /* Tel.png in Resources */ = {isa = PBXBuildFile; fileRef = 31820A978E464313CD41B84C /* Tel.png */; };
+		84A606887FDFEE23FE0030AB /* RemoteClipboardShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DDCB314BB364E0C5CE15DD1 /* RemoteClipboardShared.swift */; };
+		868794FEA032E9146029C6B7 /* TerminalThemes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DBA37D3C4CFC480623BD51E /* TerminalThemes.swift */; };
+		87E5282C2BB2A650D467B6D7 /* VaultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0589E110C2F9C2B7A0C4888 /* VaultStore.swift */; };
+		8EC85D3EF3362BC1F5D80117 /* Linux.png in Resources */ = {isa = PBXBuildFile; fileRef = DFC1716F8FBDB6E31B65AD47 /* Linux.png */; };
+		8EF786A6C41AF25EF8F23B05 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = B101194565C2510904955EB6 /* Localization.swift */; };
+		93799ABDD2E6CD008F59B6B2 /* RemoteClipboardShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DDCB314BB364E0C5CE15DD1 /* RemoteClipboardShared.swift */; };
+		98200F0E25577793A6367E43 /* MRNGCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0492C656764D138D632D262D /* MRNGCore */; };
+		9FC727CAD533287485F3FBD0 /* WindowsLayouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0E36A9B051D8CA13295DD /* WindowsLayouts.swift */; };
+		A126E52CF1DB4817A4056B52 /* Windows.png in Resources */ = {isa = PBXBuildFile; fileRef = BDE16FA24EBDA5EEFB2823C5 /* Windows.png */; };
+		A9DD001CA5E7D403004572B4 /* Database.png in Resources */ = {isa = PBXBuildFile; fileRef = C349A91BF16A4DC3D60E58BB /* Database.png */; };
+		B0A594CC8570EE103FDF34B9 /* WindowChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8174529D456F5DDDA3DA6190 /* WindowChrome.swift */; };
+		B1BAF1E8EE85099C36C4ED5E /* RemoteClipboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 78A4995849121C8A6BD35FBA /* RemoteClipboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B4783E276475216389C2E70C /* FileTransferClipboardHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D7E014C5F3F991DD8A24807 /* FileTransferClipboardHandler.swift */; };
+		BDEFA7A22D501C738F89E831 /* ESX.png in Resources */ = {isa = PBXBuildFile; fileRef = 5C90FA1E178E22EF69A274F7 /* ESX.png */; };
+		BE055BC4B277E8F9C7E04D30 /* Log.png in Resources */ = {isa = PBXBuildFile; fileRef = ABEBA74DBC8F7995AC44E69B /* Log.png */; };
+		BEE9A48996AD1018CE76B219 /* Firewall.png in Resources */ = {isa = PBXBuildFile; fileRef = 30717200A0EC7308B097F988 /* Firewall.png */; };
+		C0F1DB54172F58849D516BE6 /* MasterPasswordUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8099E65E0A9FDB3AE5697D /* MasterPasswordUI.swift */; };
+		C35E194199673DB1CB613D20 /* Anti Virus.png in Resources */ = {isa = PBXBuildFile; fileRef = 1358B01D0C1FA0C14EBB1DB4 /* Anti Virus.png */; };
+		C579C7B10993232036008833 /* GhostSocketDirectTransferPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCF38FDB4B259478145FE704 /* GhostSocketDirectTransferPolicy.swift */; };
+		C66D2CD3F53C6EE100C2661A /* RDPClient.m in Sources */ = {isa = PBXBuildFile; fileRef = E04681260178B8F304637A5F /* RDPClient.m */; };
+		C9D6CF8B6997EEDE43EB58D8 /* MRemoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C80A02722AA78BB627BC211 /* MRemoteApp.swift */; };
+		CAF7E3A2B4DFDC5063235DB5 /* Mail Server.png in Resources */ = {isa = PBXBuildFile; fileRef = 690F7371328676091E9A26BD /* Mail Server.png */; };
+		CCAB6D7E9D0F724D3795D97D /* FileProviderExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047E7A0918638B5B8DFD41A5 /* FileProviderExtension.swift */; };
+		D19F8047683775E4638B7E38 /* WindowManagement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 637E701B48CB0166D9F80421 /* WindowManagement.swift */; };
+		D779424DA7EC887FDABEB17C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = BFA94BACD042BDF276F992F1 /* Sparkle */; };
+		D96DFDBE6C552B5ED62195D1 /* ClipboardCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6EF08A1935229E7B54C20D /* ClipboardCoordinator.swift */; };
+		DAA0B7E01B3423A45DB1DACE /* RDPCore.c in Sources */ = {isa = PBXBuildFile; fileRef = B5F438720CE6237CC38D9129 /* RDPCore.c */; };
+		DE9EE4A529097F4EA8ED74E6 /* SharePoint.png in Resources */ = {isa = PBXBuildFile; fileRef = 88EFCCEB8A0AB7AB25128EAE /* SharePoint.png */; };
+		E99F7E1A1DCD63667E39F442 /* GhostSocketSessionTerminationMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E1A42B7246F9A467CAF0EFD /* GhostSocketSessionTerminationMessages.swift */; };
+		EF43854AC5EB24FB847B5C23 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8356BE875D2F64EEBF569B6C /* Preferences.swift */; };
+		EF82E7D08D3561CA0554BA70 /* PuTTY.png in Resources */ = {isa = PBXBuildFile; fileRef = CEF7243C45E427F4203AB88A /* PuTTY.png */; };
+		EF8E10317C84E912625C62D2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F32E8B6FBCB899AA30ECB44 /* ContentView.swift */; };
+		F061ED3AA933CB1BB9B9BB68 /* FullScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D43FB383EFB55BD170747C1 /* FullScreen.swift */; };
+		F19F95BEB4947A08F4ADD218 /* Workstation.png in Resources */ = {isa = PBXBuildFile; fileRef = 88A997613C1FA37EF9252962 /* Workstation.png */; };
+		F9D8B42F7B77F8E96AD2311F /* Switch.png in Resources */ = {isa = PBXBuildFile; fileRef = 52B9DDF7A821BEDE4C8B86F5 /* Switch.png */; };
+		FC14B0B0018718C431EE9D54 /* AboutHelp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DBE3AC98BC07DFEF9AF988E /* AboutHelp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DC9BDFED7741898DF74AB008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0F36BB69A49E90C62C9E2CC3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 769F5D7B10BE49D202F82277;
+			remoteInfo = RemoteClipboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		49BF73945005B4BAEE8280AF /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B1BAF1E8EE85099C36C4ED5E /* RemoteClipboard.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		03EBC1AB402F67BE79270535 /* WhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNew.swift; sourceTree = "<group>"; };
+		047E7A0918638B5B8DFD41A5 /* FileProviderExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileProviderExtension.swift; sourceTree = "<group>"; };
+		08344D3F7B73EB3689378ACB /* RDPClient.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RDPClient.h; sourceTree = "<group>"; };
+		0965E047EA7D203D9A3DAC02 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		0DDCB314BB364E0C5CE15DD1 /* RemoteClipboardShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteClipboardShared.swift; sourceTree = "<group>"; };
+		0E1A42B7246F9A467CAF0EFD /* GhostSocketSessionTerminationMessages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhostSocketSessionTerminationMessages.swift; sourceTree = "<group>"; };
+		0F52DEDBE690769D07BBAAB7 /* Test Server.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Test Server.png"; sourceTree = "<group>"; };
+		1358B01D0C1FA0C14EBB1DB4 /* Anti Virus.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Anti Virus.png"; sourceTree = "<group>"; };
+		143335D7EDC2C28F73F7E8DE /* TerminalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalView.swift; sourceTree = "<group>"; };
+		19793799781317F9DEDD640C /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		1B3E2824E8FA2540DEA80028 /* PasswordManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordManagerView.swift; sourceTree = "<group>"; };
+		1F645AC46AD50BDEEB896095 /* Router.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Router.png; sourceTree = "<group>"; };
+		21D211C6F383EB1810FD31BC /* SessionHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionHostView.swift; sourceTree = "<group>"; };
+		26AB1A4DB52B061248037E06 /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
+		2CAFBCF14F3B8A1745E17D13 /* ConnectionInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionInfo.swift; sourceTree = "<group>"; };
+		2CC1C73F2619D87BD4850271 /* GhostSocketFolderGraphValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhostSocketFolderGraphValidator.swift; sourceTree = "<group>"; };
+		2D43FB383EFB55BD170747C1 /* FullScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullScreen.swift; sourceTree = "<group>"; };
+		2DBA37D3C4CFC480623BD51E /* TerminalThemes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalThemes.swift; sourceTree = "<group>"; };
+		2ECFAD38901D0B2004A031E6 /* RemoteClipboardServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteClipboardServer.swift; sourceTree = "<group>"; };
+		2F7F6922995E7947720C8729 /* Backup.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Backup.png; sourceTree = "<group>"; };
+		30717200A0EC7308B097F988 /* Firewall.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Firewall.png; sourceTree = "<group>"; };
+		31820A978E464313CD41B84C /* Tel.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Tel.png; sourceTree = "<group>"; };
+		35D525F322F7A021046C5871 /* WiFi.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = WiFi.png; sourceTree = "<group>"; };
+		3ACE41C96D537C72FAEBBE7C /* RemoteClipboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RemoteClipboard.entitlements; sourceTree = "<group>"; };
+		457AF0734FADA7C95C353149 /* Domain Controller.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Domain Controller.png"; sourceTree = "<group>"; };
+		4C80A02722AA78BB627BC211 /* MRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MRemoteApp.swift; sourceTree = "<group>"; };
+		4CBB67A770779454D9761B3A /* HTTPView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPView.swift; sourceTree = "<group>"; };
+		4E1979CBA6845E0E12358061 /* Web Server.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Web Server.png"; sourceTree = "<group>"; };
+		4F32E8B6FBCB899AA30ECB44 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		518388510DFCD3B693B5E11A /* Virtual Machine.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Virtual Machine.png"; sourceTree = "<group>"; };
+		52B9DDF7A821BEDE4C8B86F5 /* Switch.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Switch.png; sourceTree = "<group>"; };
+		5B2793C8C488FFFB54789431 /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/Localizable.strings; sourceTree = "<group>"; };
+		5C90FA1E178E22EF69A274F7 /* ESX.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ESX.png; sourceTree = "<group>"; };
+		5D4FF9FA8400CC8D13F4625D /* GhostSocketIntuneSafeSecretStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhostSocketIntuneSafeSecretStore.swift; sourceTree = "<group>"; };
+		5D6DB9E47CA3CFACA281DCE2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		637E701B48CB0166D9F80421 /* WindowManagement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManagement.swift; sourceTree = "<group>"; };
+		690F7371328676091E9A26BD /* Mail Server.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Mail Server.png"; sourceTree = "<group>"; };
+		6B901AA56E6B5DA06D58F923 /* GhostSocket.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GhostSocket.entitlements; sourceTree = "<group>"; };
+		6D7E014C5F3F991DD8A24807 /* FileTransferClipboardHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTransferClipboardHandler.swift; sourceTree = "<group>"; };
+		6DBE3AC98BC07DFEF9AF988E /* AboutHelp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutHelp.swift; sourceTree = "<group>"; };
+		70616D69DED76578348FDAB6 /* Fax.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Fax.png; sourceTree = "<group>"; };
+		716BFF638BB4528A410AEEE0 /* Build Server.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Build Server.png"; sourceTree = "<group>"; };
+		743408F248D106FEB9E1A0BE /* build_local.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = build_local.sh; sourceTree = "<group>"; };
+		78A4995849121C8A6BD35FBA /* RemoteClipboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RemoteClipboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		78F0A1963BAF9572CD987AD4 /* Remote Desktop.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Remote Desktop.png"; sourceTree = "<group>"; };
+		78F94F0EF024505365878B8F /* EditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSheet.swift; sourceTree = "<group>"; };
+		7ABB623EC98267130603A3E6 /* mRemote.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = mRemote.png; sourceTree = "<group>"; };
+		8174529D456F5DDDA3DA6190 /* WindowChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowChrome.swift; sourceTree = "<group>"; };
+		8356BE875D2F64EEBF569B6C /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		841DD764E85AB82AAFF13A6F /* GhostSocket */ = {isa = PBXFileReference; lastKnownFileType = folder; name = GhostSocket; path = .; sourceTree = SOURCE_ROOT; };
+		885909CE3CA52BA08F185E1E /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Localizable.strings; sourceTree = "<group>"; };
+		88A997613C1FA37EF9252962 /* Workstation.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Workstation.png; sourceTree = "<group>"; };
+		88EFCCEB8A0AB7AB25128EAE /* SharePoint.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = SharePoint.png; sourceTree = "<group>"; };
+		8BC836A7FA5EAC2FE76A88E1 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		8BFB2C32055FA078C2042034 /* MasterPassword.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasterPassword.swift; sourceTree = "<group>"; };
+		8D1A9E91F57DDC6349F38F99 /* SSH.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = SSH.png; sourceTree = "<group>"; };
+		8D1DA4461013EA00B7A2A64D /* GhostSocket.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GhostSocket.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8EAB7F7F407D5BEBA9C217BE /* RDPView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RDPView.swift; sourceTree = "<group>"; };
+		927FAAB0A16909BDD37BD713 /* Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Bridging-Header.h"; sourceTree = "<group>"; };
+		9766D2EB8A65C15038EABF73 /* Terminal Server.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Terminal Server.png"; sourceTree = "<group>"; };
+		9D40D562F544F90E1B13CE69 /* SessionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionViews.swift; sourceTree = "<group>"; };
+		A1B7E8FC598C7F8140543C9A /* NetworkSyntaxHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkSyntaxHighlighter.swift; sourceTree = "<group>"; };
+		A5EE6C1273A4EF2733B5E5C5 /* IconLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconLibrary.swift; sourceTree = "<group>"; };
+		A6E0E36A9B051D8CA13295DD /* WindowsLayouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowsLayouts.swift; sourceTree = "<group>"; };
+		ABEBA74DBC8F7995AC44E69B /* Log.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Log.png; sourceTree = "<group>"; };
+		B0589E110C2F9C2B7A0C4888 /* VaultStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultStore.swift; sourceTree = "<group>"; };
+		B101194565C2510904955EB6 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		B48222595ACB559F5A0F38BC /* Finance.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Finance.png; sourceTree = "<group>"; };
+		B4EC5C32364651C33DB54AB5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B4F5B344DF41D11BF112BFB2 /* RDPLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RDPLaunch.swift; sourceTree = "<group>"; };
+		B5F438720CE6237CC38D9129 /* RDPCore.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = RDPCore.c; sourceTree = "<group>"; };
+		B9490D57A5C75AC15B345555 /* RDPCore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RDPCore.h; sourceTree = "<group>"; };
+		BCF38FDB4B259478145FE704 /* GhostSocketDirectTransferPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhostSocketDirectTransferPolicy.swift; sourceTree = "<group>"; };
+		BDE16FA24EBDA5EEFB2823C5 /* Windows.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Windows.png; sourceTree = "<group>"; };
+		BE8099E65E0A9FDB3AE5697D /* MasterPasswordUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasterPasswordUI.swift; sourceTree = "<group>"; };
+		C349A91BF16A4DC3D60E58BB /* Database.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Database.png; sourceTree = "<group>"; };
+		C414E8735914A7972F3ABD9C /* File Server.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "File Server.png"; sourceTree = "<group>"; };
+		C5637BFB50C4ED6FBCEF2F98 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		CEF7243C45E427F4203AB88A /* PuTTY.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PuTTY.png; sourceTree = "<group>"; };
+		D4C8B624D442CA8E0BA56907 /* mRemoteNG.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = mRemoteNG.png; sourceTree = "<group>"; };
+		DF71339719C8DC5AB8B5AF11 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		DFC1716F8FBDB6E31B65AD47 /* Linux.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Linux.png; sourceTree = "<group>"; };
+		E04681260178B8F304637A5F /* RDPClient.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RDPClient.m; sourceTree = "<group>"; };
+		E10978B2DDC524D957DD6CA6 /* Telnet.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Telnet.png; sourceTree = "<group>"; };
+		E6B07F72757327FA1D642B59 /* GhostSocketSessionBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhostSocketSessionBridge.swift; sourceTree = "<group>"; };
+		F249D67FFDF1340D9A04EE13 /* GhostSocket.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = GhostSocket.icon; sourceTree = "<group>"; };
+		FA6EF08A1935229E7B54C20D /* ClipboardCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardCoordinator.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1DC1600876F84A4F42A94CD7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				98200F0E25577793A6367E43 /* MRNGCore in Frameworks */,
+				1C2DCA0AE7E74DB8A5D8EC89 /* SwiftTerm in Frameworks */,
+				D779424DA7EC887FDABEB17C /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1171F98027D3FF0D10641F80 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8D1DA4461013EA00B7A2A64D /* GhostSocket.app */,
+				78A4995849121C8A6BD35FBA /* RemoteClipboard.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		47A6A097F7C251B93D757F1A /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				BCF38FDB4B259478145FE704 /* GhostSocketDirectTransferPolicy.swift */,
+				2CC1C73F2619D87BD4850271 /* GhostSocketFolderGraphValidator.swift */,
+				E6B07F72757327FA1D642B59 /* GhostSocketSessionBridge.swift */,
+				0E1A42B7246F9A467CAF0EFD /* GhostSocketSessionTerminationMessages.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		498E69ECFE3C56614797A2F1 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				6DBE3AC98BC07DFEF9AF988E /* AboutHelp.swift */,
+				DF71339719C8DC5AB8B5AF11 /* AppModel.swift */,
+				927FAAB0A16909BDD37BD713 /* Bridging-Header.h */,
+				2CAFBCF14F3B8A1745E17D13 /* ConnectionInfo.swift */,
+				4F32E8B6FBCB899AA30ECB44 /* ContentView.swift */,
+				78F94F0EF024505365878B8F /* EditorSheet.swift */,
+				2D43FB383EFB55BD170747C1 /* FullScreen.swift */,
+				6B901AA56E6B5DA06D58F923 /* GhostSocket.entitlements */,
+				4CBB67A770779454D9761B3A /* HTTPView.swift */,
+				A5EE6C1273A4EF2733B5E5C5 /* IconLibrary.swift */,
+				5D6DB9E47CA3CFACA281DCE2 /* Info.plist */,
+				B101194565C2510904955EB6 /* Localization.swift */,
+				8BFB2C32055FA078C2042034 /* MasterPassword.swift */,
+				BE8099E65E0A9FDB3AE5697D /* MasterPasswordUI.swift */,
+				4C80A02722AA78BB627BC211 /* MRemoteApp.swift */,
+				A1B7E8FC598C7F8140543C9A /* NetworkSyntaxHighlighter.swift */,
+				1B3E2824E8FA2540DEA80028 /* PasswordManagerView.swift */,
+				8356BE875D2F64EEBF569B6C /* Preferences.swift */,
+				B4F5B344DF41D11BF112BFB2 /* RDPLaunch.swift */,
+				8EAB7F7F407D5BEBA9C217BE /* RDPView.swift */,
+				2ECFAD38901D0B2004A031E6 /* RemoteClipboardServer.swift */,
+				0DDCB314BB364E0C5CE15DD1 /* RemoteClipboardShared.swift */,
+				21D211C6F383EB1810FD31BC /* SessionHostView.swift */,
+				9D40D562F544F90E1B13CE69 /* SessionViews.swift */,
+				2DBA37D3C4CFC480623BD51E /* TerminalThemes.swift */,
+				143335D7EDC2C28F73F7E8DE /* TerminalView.swift */,
+				26AB1A4DB52B061248037E06 /* Updater.swift */,
+				B0589E110C2F9C2B7A0C4888 /* VaultStore.swift */,
+				03EBC1AB402F67BE79270535 /* WhatsNew.swift */,
+				8174529D456F5DDDA3DA6190 /* WindowChrome.swift */,
+				637E701B48CB0166D9F80421 /* WindowManagement.swift */,
+				A6E0E36A9B051D8CA13295DD /* WindowsLayouts.swift */,
+				CB8FB30073EDE5E2506FAB8E /* RDP */,
+				742EB3E89A0701BB1BF9BA20 /* Resources */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		4B534A007CA3AB536DADA280 /* Scripts */ = {
+			isa = PBXGroup;
+			children = (
+				743408F248D106FEB9E1A0BE /* build_local.sh */,
+			);
+			path = Scripts;
+			sourceTree = "<group>";
+		};
+		5B1281C7FC808340602D46B7 /* GhostSocket */ = {
+			isa = PBXGroup;
+			children = (
+				EC74C8D0098060C9761A76EF /* Clipboard */,
+				47A6A097F7C251B93D757F1A /* Core */,
+				4B534A007CA3AB536DADA280 /* Scripts */,
+				5B3F785705E57E08347EA747 /* Security */,
+			);
+			path = GhostSocket;
+			sourceTree = "<group>";
+		};
+		5B3F785705E57E08347EA747 /* Security */ = {
+			isa = PBXGroup;
+			children = (
+				5D4FF9FA8400CC8D13F4625D /* GhostSocketIntuneSafeSecretStore.swift */,
+			);
+			path = Security;
+			sourceTree = "<group>";
+		};
+		742EB3E89A0701BB1BF9BA20 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F880D9930579C302AD5D3B1A /* Icons */,
+				C971217B07FD6E37F42C8325 /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		9DB962510DD9E984DBE5EF11 = {
+			isa = PBXGroup;
+			children = (
+				F249D67FFDF1340D9A04EE13 /* GhostSocket.icon */,
+				498E69ECFE3C56614797A2F1 /* App */,
+				B611BB5F5C0FFFAF56220FDF /* FileProvider */,
+				5B1281C7FC808340602D46B7 /* GhostSocket */,
+				E0758BBF02895BBC4F625F8D /* Packages */,
+				1171F98027D3FF0D10641F80 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B611BB5F5C0FFFAF56220FDF /* FileProvider */ = {
+			isa = PBXGroup;
+			children = (
+				047E7A0918638B5B8DFD41A5 /* FileProviderExtension.swift */,
+				B4EC5C32364651C33DB54AB5 /* Info.plist */,
+				3ACE41C96D537C72FAEBBE7C /* RemoteClipboard.entitlements */,
+			);
+			path = FileProvider;
+			sourceTree = "<group>";
+		};
+		CB8FB30073EDE5E2506FAB8E /* RDP */ = {
+			isa = PBXGroup;
+			children = (
+				08344D3F7B73EB3689378ACB /* RDPClient.h */,
+				E04681260178B8F304637A5F /* RDPClient.m */,
+				B5F438720CE6237CC38D9129 /* RDPCore.c */,
+				B9490D57A5C75AC15B345555 /* RDPCore.h */,
+			);
+			path = RDP;
+			sourceTree = "<group>";
+		};
+		E0758BBF02895BBC4F625F8D /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				841DD764E85AB82AAFF13A6F /* GhostSocket */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		EC74C8D0098060C9761A76EF /* Clipboard */ = {
+			isa = PBXGroup;
+			children = (
+				FA6EF08A1935229E7B54C20D /* ClipboardCoordinator.swift */,
+				6D7E014C5F3F991DD8A24807 /* FileTransferClipboardHandler.swift */,
+			);
+			path = Clipboard;
+			sourceTree = "<group>";
+		};
+		F880D9930579C302AD5D3B1A /* Icons */ = {
+			isa = PBXGroup;
+			children = (
+				1358B01D0C1FA0C14EBB1DB4 /* Anti Virus.png */,
+				2F7F6922995E7947720C8729 /* Backup.png */,
+				716BFF638BB4528A410AEEE0 /* Build Server.png */,
+				C349A91BF16A4DC3D60E58BB /* Database.png */,
+				457AF0734FADA7C95C353149 /* Domain Controller.png */,
+				5C90FA1E178E22EF69A274F7 /* ESX.png */,
+				70616D69DED76578348FDAB6 /* Fax.png */,
+				C414E8735914A7972F3ABD9C /* File Server.png */,
+				B48222595ACB559F5A0F38BC /* Finance.png */,
+				30717200A0EC7308B097F988 /* Firewall.png */,
+				DFC1716F8FBDB6E31B65AD47 /* Linux.png */,
+				ABEBA74DBC8F7995AC44E69B /* Log.png */,
+				690F7371328676091E9A26BD /* Mail Server.png */,
+				7ABB623EC98267130603A3E6 /* mRemote.png */,
+				D4C8B624D442CA8E0BA56907 /* mRemoteNG.png */,
+				CEF7243C45E427F4203AB88A /* PuTTY.png */,
+				78F0A1963BAF9572CD987AD4 /* Remote Desktop.png */,
+				1F645AC46AD50BDEEB896095 /* Router.png */,
+				88EFCCEB8A0AB7AB25128EAE /* SharePoint.png */,
+				8D1A9E91F57DDC6349F38F99 /* SSH.png */,
+				52B9DDF7A821BEDE4C8B86F5 /* Switch.png */,
+				31820A978E464313CD41B84C /* Tel.png */,
+				E10978B2DDC524D957DD6CA6 /* Telnet.png */,
+				9766D2EB8A65C15038EABF73 /* Terminal Server.png */,
+				0F52DEDBE690769D07BBAAB7 /* Test Server.png */,
+				518388510DFCD3B693B5E11A /* Virtual Machine.png */,
+				4E1979CBA6845E0E12358061 /* Web Server.png */,
+				35D525F322F7A021046C5871 /* WiFi.png */,
+				BDE16FA24EBDA5EEFB2823C5 /* Windows.png */,
+				88A997613C1FA37EF9252962 /* Workstation.png */,
+			);
+			path = Icons;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		277EE9C6F70A385B5900798C /* GhostSocket */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3471172EED6FE770FF9C6786 /* Build configuration list for PBXNativeTarget "GhostSocket" */;
+			buildPhases = (
+				0FF215DCC7090474A846C1D5 /* Sources */,
+				C8F7FCEF4A87CB396BB1A2ED /* Resources */,
+				1DC1600876F84A4F42A94CD7 /* Frameworks */,
+				49BF73945005B4BAEE8280AF /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7982EFD68A81BAE9812812CA /* PBXTargetDependency */,
+			);
+			name = GhostSocket;
+			packageProductDependencies = (
+				0492C656764D138D632D262D /* MRNGCore */,
+				D7F3ED2872D361C303A01618 /* SwiftTerm */,
+				BFA94BACD042BDF276F992F1 /* Sparkle */,
+			);
+			productName = GhostSocket;
+			productReference = 8D1DA4461013EA00B7A2A64D /* GhostSocket.app */;
+			productType = "com.apple.product-type.application";
+		};
+		769F5D7B10BE49D202F82277 /* RemoteClipboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B48D0385AEFB496184047C20 /* Build configuration list for PBXNativeTarget "RemoteClipboard" */;
+			buildPhases = (
+				8680D0D421832518BAF3ED1B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RemoteClipboard;
+			packageProductDependencies = (
+			);
+			productName = RemoteClipboard;
+			productReference = 78A4995849121C8A6BD35FBA /* RemoteClipboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		0F36BB69A49E90C62C9E2CC3 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 347AD2649CB23036FB6EAAD4 /* Build configuration list for PBXProject "GhostSocket" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				fr,
+				pl,
+				"pt-BR",
+				ro,
+				tr,
+			);
+			mainGroup = 9DB962510DD9E984DBE5EF11;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				340B74A7CFB94AC1EEF47E72 /* XCRemoteSwiftPackageReference "Sparkle" */,
+				0165344C8884E12743097342 /* XCRemoteSwiftPackageReference "SwiftTerm" */,
+				E7E6B9DF81E61F858E33E0D2 /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 1171F98027D3FF0D10641F80 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				277EE9C6F70A385B5900798C /* GhostSocket */,
+				769F5D7B10BE49D202F82277 /* RemoteClipboard */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C8F7FCEF4A87CB396BB1A2ED /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C35E194199673DB1CB613D20 /* Anti Virus.png in Resources */,
+				257D75FADF091958A3A4C588 /* Backup.png in Resources */,
+				0CA84058E833462C21BD83BF /* Build Server.png in Resources */,
+				A9DD001CA5E7D403004572B4 /* Database.png in Resources */,
+				6F970526CADE1DFAC495A797 /* Domain Controller.png in Resources */,
+				BDEFA7A22D501C738F89E831 /* ESX.png in Resources */,
+				6A9C3C6AAA9DA61963038065 /* Fax.png in Resources */,
+				4E9A1EAECB6173378A011D92 /* File Server.png in Resources */,
+				141F96B3D18EF24541C7346F /* Finance.png in Resources */,
+				BEE9A48996AD1018CE76B219 /* Firewall.png in Resources */,
+				4C53A01C2DB95606D1CA7EB7 /* GhostSocket.icon in Resources */,
+				8EC85D3EF3362BC1F5D80117 /* Linux.png in Resources */,
+				0E18DB3FC228C26C79080806 /* Localizable.strings in Resources */,
+				BE055BC4B277E8F9C7E04D30 /* Log.png in Resources */,
+				CAF7E3A2B4DFDC5063235DB5 /* Mail Server.png in Resources */,
+				EF82E7D08D3561CA0554BA70 /* PuTTY.png in Resources */,
+				3333C63B7DAEC659C2CE068F /* Remote Desktop.png in Resources */,
+				795BE7D2DB01101F848736F8 /* Router.png in Resources */,
+				57210ED740D60962C4D4BF74 /* SSH.png in Resources */,
+				DE9EE4A529097F4EA8ED74E6 /* SharePoint.png in Resources */,
+				F9D8B42F7B77F8E96AD2311F /* Switch.png in Resources */,
+				7C67AE4663E00060ADF76CE2 /* Tel.png in Resources */,
+				5D4A987891E4334E8B504B4E /* Telnet.png in Resources */,
+				1345F896145AB88A6323692D /* Terminal Server.png in Resources */,
+				6E2B0AADA767FAE186849E98 /* Test Server.png in Resources */,
+				0BF0E54640D8B111C8DD1BD2 /* Virtual Machine.png in Resources */,
+				452E0ECD4C92BACC8DB03D3E /* Web Server.png in Resources */,
+				3B9525B8920F56CA56F93E0B /* WiFi.png in Resources */,
+				A126E52CF1DB4817A4056B52 /* Windows.png in Resources */,
+				F19F95BEB4947A08F4ADD218 /* Workstation.png in Resources */,
+				689A6016B4A539B47C4D87F4 /* build_local.sh in Resources */,
+				39D68392B44C228EF51CB7C8 /* mRemote.png in Resources */,
+				3242AEB4D56F8B3DDA4D0B70 /* mRemoteNG.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0FF215DCC7090474A846C1D5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC14B0B0018718C431EE9D54 /* AboutHelp.swift in Sources */,
+				414BF56350EBFDE6670DA9A7 /* AppModel.swift in Sources */,
+				D96DFDBE6C552B5ED62195D1 /* ClipboardCoordinator.swift in Sources */,
+				21DF5242F0D01AA38915B282 /* ConnectionInfo.swift in Sources */,
+				EF8E10317C84E912625C62D2 /* ContentView.swift in Sources */,
+				3F07D4D5F9E32484EA39A0E9 /* EditorSheet.swift in Sources */,
+				B4783E276475216389C2E70C /* FileTransferClipboardHandler.swift in Sources */,
+				F061ED3AA933CB1BB9B9BB68 /* FullScreen.swift in Sources */,
+				C579C7B10993232036008833 /* GhostSocketDirectTransferPolicy.swift in Sources */,
+				2DA6EC683EBCD887F05795E1 /* GhostSocketFolderGraphValidator.swift in Sources */,
+				400A459946632233D14096EB /* GhostSocketIntuneSafeSecretStore.swift in Sources */,
+				412E9590FCB3AAA53F42D1B5 /* GhostSocketSessionBridge.swift in Sources */,
+				E99F7E1A1DCD63667E39F442 /* GhostSocketSessionTerminationMessages.swift in Sources */,
+				4D4E4338AAE57A11D3BE9997 /* HTTPView.swift in Sources */,
+				3183603D9E4C58AC0019592E /* IconLibrary.swift in Sources */,
+				8EF786A6C41AF25EF8F23B05 /* Localization.swift in Sources */,
+				C9D6CF8B6997EEDE43EB58D8 /* MRemoteApp.swift in Sources */,
+				7B69148FB4D86DEFB9688F09 /* MasterPassword.swift in Sources */,
+				C0F1DB54172F58849D516BE6 /* MasterPasswordUI.swift in Sources */,
+				2D219D3DBE526273449E2529 /* NetworkSyntaxHighlighter.swift in Sources */,
+				53C4D27B4C71F78CC07B6B0D /* PasswordManagerView.swift in Sources */,
+				EF43854AC5EB24FB847B5C23 /* Preferences.swift in Sources */,
+				C66D2CD3F53C6EE100C2661A /* RDPClient.m in Sources */,
+				DAA0B7E01B3423A45DB1DACE /* RDPCore.c in Sources */,
+				4094C3433CF0A1C6B9AA2691 /* RDPLaunch.swift in Sources */,
+				39A3D9523BC517DC4C2FC432 /* RDPView.swift in Sources */,
+				0D94E226F54A386A4C0A47FF /* RemoteClipboardServer.swift in Sources */,
+				84A606887FDFEE23FE0030AB /* RemoteClipboardShared.swift in Sources */,
+				03CF33BA74A3872475E230F6 /* SessionHostView.swift in Sources */,
+				2DB524660F2E97F9D63284E5 /* SessionViews.swift in Sources */,
+				868794FEA032E9146029C6B7 /* TerminalThemes.swift in Sources */,
+				44A542D4EF223F03D327A2DB /* TerminalView.swift in Sources */,
+				71F53C5D0C4531778334A0E5 /* Updater.swift in Sources */,
+				87E5282C2BB2A650D467B6D7 /* VaultStore.swift in Sources */,
+				7BB0C8C04C9DAB9D9E3D0D9F /* WhatsNew.swift in Sources */,
+				B0A594CC8570EE103FDF34B9 /* WindowChrome.swift in Sources */,
+				D19F8047683775E4638B7E38 /* WindowManagement.swift in Sources */,
+				9FC727CAD533287485F3FBD0 /* WindowsLayouts.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8680D0D421832518BAF3ED1B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CCAB6D7E9D0F724D3795D97D /* FileProviderExtension.swift in Sources */,
+				93799ABDD2E6CD008F59B6B2 /* RemoteClipboardShared.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7982EFD68A81BAE9812812CA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 769F5D7B10BE49D202F82277 /* RemoteClipboard */;
+			targetProxy = DC9BDFED7741898DF74AB008 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		C971217B07FD6E37F42C8325 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				19793799781317F9DEDD640C /* en */,
+				C5637BFB50C4ED6FBCEF2F98 /* fr */,
+				885909CE3CA52BA08F185E1E /* pl */,
+				8BC836A7FA5EAC2FE76A88E1 /* pt-BR */,
+				5B2793C8C488FFFB54789431 /* ro */,
+				0965E047EA7D203D9A3DAC02 /* tr */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		0BBD5AAD12FAA2A9E9B54CE1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		31133BF8849C00D0B2FF3C8F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_ENTITLEMENTS = FileProvider/RemoteClipboard.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2110;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = FileProvider/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.1.10;
+				PRODUCT_BUNDLE_IDENTIFIER = pl.aysman.GhostSocket.RemoteClipboard;
+				PRODUCT_NAME = RemoteClipboard;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		370F751CFEBA5AD29D64F186 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		5D7D8925272DD586E2A97664 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = GhostSocket;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_ENTITLEMENTS = App/GhostSocket.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2110;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					/opt/homebrew/opt/freerdp/include/freerdp3,
+					/opt/homebrew/opt/freerdp/include/winpr3,
+					"/opt/homebrew/opt/openssl@3/include",
+				);
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					/opt/homebrew/opt/freerdp/lib,
+					"/opt/homebrew/opt/openssl@3/lib",
+				);
+				MARKETING_VERSION = 2.1.10;
+				OTHER_LDFLAGS = (
+					"-lfreerdp-client3",
+					"-lfreerdp3",
+					"-lwinpr3",
+					"-lcrypto",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = pl.aysman.GhostSocket;
+				PRODUCT_NAME = GhostSocket;
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "App/Bridging-Header.h";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		762C6F2BCBBEF1EC664038D4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_ENTITLEMENTS = FileProvider/RemoteClipboard.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2110;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = FileProvider/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.1.10;
+				PRODUCT_BUNDLE_IDENTIFIER = pl.aysman.GhostSocket.RemoteClipboard;
+				PRODUCT_NAME = RemoteClipboard;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		DE9FB163ED7B2C16A234DA10 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = GhostSocket;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_ENTITLEMENTS = App/GhostSocket.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2110;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					/opt/homebrew/opt/freerdp/include/freerdp3,
+					/opt/homebrew/opt/freerdp/include/winpr3,
+					"/opt/homebrew/opt/openssl@3/include",
+				);
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					/opt/homebrew/opt/freerdp/lib,
+					"/opt/homebrew/opt/openssl@3/lib",
+				);
+				MARKETING_VERSION = 2.1.10;
+				OTHER_LDFLAGS = (
+					"-lfreerdp-client3",
+					"-lfreerdp3",
+					"-lwinpr3",
+					"-lcrypto",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = pl.aysman.GhostSocket;
+				PRODUCT_NAME = GhostSocket;
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "App/Bridging-Header.h";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3471172EED6FE770FF9C6786 /* Build configuration list for PBXNativeTarget "GhostSocket" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5D7D8925272DD586E2A97664 /* Debug */,
+				DE9FB163ED7B2C16A234DA10 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		347AD2649CB23036FB6EAAD4 /* Build configuration list for PBXProject "GhostSocket" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				370F751CFEBA5AD29D64F186 /* Debug */,
+				0BBD5AAD12FAA2A9E9B54CE1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B48D0385AEFB496184047C20 /* Build configuration list for PBXNativeTarget "RemoteClipboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				762C6F2BCBBEF1EC664038D4 /* Debug */,
+				31133BF8849C00D0B2FF3C8F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		E7E6B9DF81E61F858E33E0D2 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0165344C8884E12743097342 /* XCRemoteSwiftPackageReference "SwiftTerm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/migueldeicaza/SwiftTerm";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.2.0;
+			};
+		};
+		340B74A7CFB94AC1EEF47E72 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0492C656764D138D632D262D /* MRNGCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MRNGCore;
+		};
+		BFA94BACD042BDF276F992F1 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 340B74A7CFB94AC1EEF47E72 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+		D7F3ED2872D361C303A01618 /* SwiftTerm */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0165344C8884E12743097342 /* XCRemoteSwiftPackageReference "SwiftTerm" */;
+			productName = SwiftTerm;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 0F36BB69A49E90C62C9E2CC3 /* Project object */;
+}

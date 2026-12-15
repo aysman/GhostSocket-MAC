@@ -1,0 +1,1009 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// GhostSocket — Copyright (c) 2026 Razvan Cremenescu
+// See LICENSE for full text.
+
+import SwiftUI
+import MRNGCore
+import UniformTypeIdentifiers
+
+extension MRNGNode {
+    var sfSymbol: String { iconInfo.symbol }
+
+    /// Map an mRemoteNG icon name -> (SF Symbol, color). Falls back per-protocol.
+    var iconInfo: (symbol: String, color: Color) {
+        if isContainer { return ("folder.fill", .accentColor) }
+        switch icon {
+        case "Windows":                                     return ("pc", .blue)
+        case "Linux":                                       return ("terminal", .teal)
+        case "SSH", "Telnet":                               return ("terminal", .green)
+        case "Switch", "Cisco Switch", "FortiSwitch", "Juniper Switch":
+            return ("network", .indigo)
+        case "Firewall", "Cisco ASA", "Cisco Firepower", "FortiGate FW", "Juniper FW", "Palo Alto FW", "Check Point FW":
+            return ("flame", .red)
+        case "Virtual Machine":                             return ("macwindow", .purple)
+        case "Terminal Server", "RDP", "Remote Desktop":    return ("display", .blue)
+        case "Router", "Cisco Router", "MikroTik":          return ("network", .green)
+        case "Cisco", "Cisco Meraki", "Juniper", "F5 Load Balancer":
+            return ("network", .blue)
+        case "Cisco ISE", "Anti Virus":                     return ("shield", .green)
+        case "Web Server", "HTTP", "HTTPS", "DNS":          return ("globe", .blue)
+        case "DHCP":                                        return ("network", .teal)
+        case "SFTP", "FTP":                                 return ("folder", .teal)
+        case "VNC":                                         return ("rectangle.on.rectangle", .purple)
+        case "ESX", "Proxmox":                              return ("square.stack.3d.up.fill", .orange)
+        case "Zabbix":                                      return ("waveform.path.ecg", .red)
+        case "OOB":                                         return ("cpu", .gray)
+        case "Workstation":                                 return ("desktopcomputer", .gray)
+        case "Database":                                    return ("cylinder.split.1x2", .brown)
+        case "WiFi", "Aruba", "Ubiquiti":                   return ("wifi", .blue)
+        default:                                            return protocolIcon
+        }
+    }
+
+    private var protocolIcon: (symbol: String, color: Color) {
+        switch protocolType {
+        case "SSH1", "SSH2": return ("terminal", .green)
+        case "Telnet":       return ("terminal", .orange)
+        case "RDP":          return ("display", .blue)
+        case "HTTP", "HTTPS":return ("globe", .blue)
+        case "VNC":          return ("rectangle.on.rectangle", .purple)
+        case "IntApp":       return ("app.badge", .gray)
+        default:             return ("network", .secondary)
+        }
+    }
+}
+
+struct ConnectedBadgeView: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color.green)
+                .frame(width: 8, height: 8)
+                .shadow(color: .black.opacity(0.3), radius: 0.5, x: 0, y: 0.5)
+            Image(systemName: "play.fill")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(.white)
+                .frame(width: 3.5, height: 3.5)
+                .offset(x: 0.3)
+        }
+    }
+}
+
+struct ClassicToggleBox: View {
+    let isExpanded: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        ZStack {
+            Rectangle()
+                .fill(Color(NSColor.textBackgroundColor))
+                .frame(width: 9, height: 9)
+                .border(Color.primary.opacity(0.25), width: 1)
+
+            Rectangle()
+                .fill(Color.primary.opacity(0.6))
+                .frame(width: 5, height: 1)
+
+            if !isExpanded {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.6))
+                    .frame(width: 1, height: 5)
+            }
+        }
+        .frame(width: 16, height: 16)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            action()
+        }
+    }
+}
+
+struct TreeColumnView: View {
+    let targetDepth: Int
+    let rowHeight: CGFloat
+    let type: ColumnType
+    var isFirstRootAtDepth0: Bool = false
+    
+    enum ColumnType {
+        case empty
+        case vertical
+        case parent(hasBelow: Bool)
+        case leaf(hasBelow: Bool)
+        case toggle(isExpanded: Bool, hasBelow: Bool, action: () -> Void)
+    }
+    
+    private var lineColor: Color {
+        Color.primary.opacity(0.18)
+    }
+    
+    var body: some View {
+        ZStack {
+            switch type {
+            case .empty:
+                Color.clear
+            case .vertical:
+                Rectangle()
+                    .fill(lineColor)
+                    .frame(width: 1)
+            case .parent(let hasBelow):
+                if !isFirstRootAtDepth0 {
+                    Rectangle()
+                        .fill(lineColor)
+                        .frame(width: 1, height: rowHeight / 2)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
+
+                if hasBelow {
+                    Rectangle()
+                        .fill(lineColor)
+                        .frame(width: 1, height: rowHeight / 2)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
+
+                if targetDepth >= 0 {
+                    Rectangle()
+                        .fill(lineColor)
+                        .frame(width: 8, height: 1)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            case .leaf(let hasBelow):
+
+                if !isFirstRootAtDepth0 {
+                    Rectangle()
+                        .fill(lineColor)
+                        .frame(width: 1, height: rowHeight / 2)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
+
+                if hasBelow {
+                    Rectangle()
+                        .fill(lineColor)
+                        .frame(width: 1, height: rowHeight / 2)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
+
+                Rectangle()
+                    .fill(lineColor)
+                    .frame(width: 12, height: 1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .offset(x: 8)
+            case .toggle(let isExpanded, let hasBelow, let action):
+
+                if !isFirstRootAtDepth0 {
+                    Rectangle()
+                        .fill(lineColor)
+                        .frame(width: 1, height: rowHeight / 2)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
+
+                if hasBelow {
+                    Rectangle()
+                        .fill(lineColor)
+                        .frame(width: 1, height: rowHeight / 2)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
+
+                if targetDepth > 0 {
+                    Rectangle()
+                        .fill(lineColor)
+                        .frame(width: 8, height: 1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                
+                ClassicToggleBox(isExpanded: isExpanded, action: action)
+            }
+        }
+        .frame(width: 16)
+        .frame(height: rowHeight)
+    }
+}
+
+
+/// One level of the Move to / Copy to cascade: the destination itself, then a submenu per
+/// child folder. Recursive, so the menu has the shape of the tree and each level stays
+/// short however deep the tree gets.
+///
+/// The recursion goes through AnyView on purpose. A view whose body mentions its own type
+/// has no finite type for the compiler to infer; erasing the child breaks that cycle, and
+/// a context menu is nowhere near hot enough for the box to matter.
+struct FolderDestinationMenu: View {
+    @EnvironmentObject var model: AppModel
+    /// The node being sent somewhere.
+    let node: MRNGNode
+    /// Where this level of the menu points; nil is the root of the tree.
+    let folder: MRNGNode?
+    let isCopy: Bool
+
+    private var children: [MRNGNode] {
+        guard let folder else { return model.destinationFolders(excluding: node) }
+        return model.destinationFolders(under: folder, excluding: node)
+    }
+
+    /// Moving a node into the folder it already sits in is not a move. Copying into it is
+    /// perfectly meaningful, though — that is what duplicating is.
+    private var alreadyHere: Bool { !isCopy && folder === node.parent }
+
+    var body: some View {
+        Button(label) { apply() }
+            .disabled(alreadyHere)
+        if !children.isEmpty {
+            Divider()
+            ForEach(children, id: \.id) { child in
+                Menu(child.name) {
+                    AnyView(FolderDestinationMenu(node: node, folder: child, isCopy: isCopy))
+                }
+            }
+        }
+    }
+
+    private var label: String {
+        if folder == nil { return t(isCopy ? "Context.CopyToRoot" : "Context.MoveToRoot") }
+        return t(isCopy ? "Context.CopyHere" : "Context.MoveHere")
+    }
+
+    private func apply() {
+        if isCopy { model.copy(node, toFolder: folder) }
+        else { model.move(node, toFolder: folder) }
+    }
+}
+
+struct ContentView: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var lang: LanguageManager
+
+    var body: some View {
+        NavigationSplitView(columnVisibility: $model.sidebarVisibility) {
+            sidebar
+                .frame(minWidth: 280)
+        } detail: {
+            detail
+        }
+        // The tab preview is drawn into this window rather than in a popover. A popover is a
+        // window of its own that becomes key: the next click on a tab only brought this
+        // window back, and the session lost the keyboard while it was open.
+        .coordinateSpace(name: TabHoverPreview.space)
+        .overlay(alignment: .topLeading) {
+            if let preview = model.tabPreview {
+                SessionPreviewView(sessionID: preview.id)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+                    .shadow(radius: 8, y: 2)
+                    .offset(x: max(8, preview.anchor.minX), y: preview.anchor.maxY + 6)
+                    .allowsHitTesting(false)
+            }
+        }
+        // Customizable: every item carries a stable id, so macOS offers View > Customize
+        // Toolbar and remembers what was put where, per window. The default layout is the
+        // one that was hardcoded before, so nothing moves until it is moved on purpose.
+        .toolbar(id: "main") {
+            ToolbarItem(id: "newConnection", placement: .navigation) {
+                Menu {
+                    Button("RDP") { model.addConnection(protocolType: "RDP") }
+                    Button("SSH2") { model.addConnection(protocolType: "SSH2") }
+                    Button("Telnet") { model.addConnection(protocolType: "Telnet") }
+                    Button("HTTP") { model.addConnection(protocolType: "HTTP") }
+                    Button("HTTPS") { model.addConnection(protocolType: "HTTPS") }
+                    Button("External App (IntApp)") { model.addConnection(protocolType: "IntApp") }
+                } label: {
+                    Label(t("Toolbar.NewConnection"), systemImage: "plus.rectangle")
+                } primaryAction: {
+                    model.addConnection(protocolType: "RDP")
+                }
+                .help(t("Toolbar.NewConnection"))
+            }
+            ToolbarItem(id: "newFolder", placement: .navigation) {
+                Button { model.addFolder() } label: {
+                    Label(t("Toolbar.NewFolder"), systemImage: "folder.badge.plus")
+                }
+                .help(t("Toolbar.NewFolder"))
+            }
+            ToolbarItem(id: "save", placement: .navigation) {
+                Button { model.save() } label: {
+                    Label(t("Toolbar.Save"),
+                          systemImage: model.dirty ? "square.and.arrow.down.fill" : "square.and.arrow.down")
+                }
+                .help(t("Toolbar.Save"))
+                .disabled(!model.dirty)
+            }
+            ToolbarItem(id: "expandAll", placement: .navigation) {
+                Button { model.expandAll() } label: {
+                    Label(t("Toolbar.ExpandAll"), systemImage: "arrow.up.backward.and.arrow.down.forward")
+                }
+                .help(t("Toolbar.ExpandAll"))
+            }
+            ToolbarItem(id: "collapseAll", placement: .navigation) {
+                Button { model.collapseAll() } label: {
+                    Label(t("Toolbar.CollapseAll"), systemImage: "arrow.down.forward.and.arrow.up.backward")
+                }
+                .help(t("Toolbar.CollapseAll"))
+            }
+            ToolbarItem(id: "sort", placement: .navigation) {
+                Button { model.sortAlphabetical() } label: {
+                    Label(t("Toolbar.SortAlphabetical"), systemImage: "arrow.up.arrow.down")
+                }
+                .help(t("Toolbar.SortAlphabetical"))
+            }
+            ToolbarItem(id: "edit", placement: .navigation) {
+                Button { if model.selectedNodeID != nil { model.editorVisible = true } } label: {
+                    Label(t("Toolbar.EditSelected"), systemImage: "slider.horizontal.3")
+                }
+                .help(t("Toolbar.EditSelected"))
+                .disabled(model.selectedNodeID == nil)
+            }
+        }
+        // The window title is SwiftUI's to own. It used to be poked straight onto the
+        // NSWindow from WindowChrome, which raced with this modifier — an empty title set
+        // by SwiftUI could land after the file name and wipe it, which is exactly what
+        // happened once every window started updating far more often.
+        .navigationTitle(model.fileURL?.lastPathComponent ?? "GhostSocket")
+        .navigationSubtitle(model.fileURL.map {
+            ($0.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
+        } ?? "")
+        // Gives the proxy icon, so Cmd- or right-clicking the title shows the full path —
+        // the quick way to tell apart several confCons.xml files in different folders.
+        .navigationDocument(model.fileURL ?? URL(fileURLWithPath: "/"))
+        .id(lang.choice) // force whole tree rebuild on language switch
+        .confirmationDialog(
+            String(format: t("Delete.Title"), model.pendingDelete?.name ?? ""),
+            isPresented: Binding(get: { model.pendingDelete != nil },
+                                 set: { if !$0 { model.pendingDelete = nil } }),
+            presenting: model.pendingDelete
+        ) { node in
+            Button(t("Delete.Confirm"), role: .destructive) { model.deleteNode(node); model.pendingDelete = nil }
+            Button(t("Delete.Cancel"), role: .cancel) { model.pendingDelete = nil }
+        } message: { node in
+            Text(node.isContainer ? t("Delete.Folder") : t("Delete.Connection"))
+        }
+        // Locked file: ask for the passphrase before anything tries to use a password.
+        .sheet(item: $model.needsMasterPassword) { url in
+            UnlockSheet(fileURL: url).environmentObject(model)
+        }
+        .sheet(isPresented: $model.passwordManagerVisible) {
+            PasswordManagerSheet().environmentObject(model)
+        }
+        .sheet(item: $model.pendingVaultUnlockNode) { node in
+            VaultUnlockSheet(targetNode: node).environmentObject(model)
+        }
+        .sheet(isPresented: $model.editorVisible) {
+            if let id = model.selectedNodeID, model.node(byID: id) != nil {
+                EditorSheet(nodeID: id).environmentObject(model)
+            } else {
+                // Never present an empty sheet: without content it has no buttons and
+                // can't be dismissed.
+                VStack(spacing: 14) {
+                    Text(t("Placeholder.SelectToEdit"))
+                    Button(t("Delete.Cancel")) { model.editorVisible = false }
+                        .keyboardShortcut(.cancelAction)
+                }
+                .padding(30)
+            }
+        }
+    }
+
+    @ViewBuilder private var sidebar: some View {
+        if model.doc != nil {
+            VStack(spacing: 0) {
+                ScrollViewReader { proxy in
+                    List {
+                        ForEach(model.visibleRows()) { row in
+                            TreeRow(row: row)
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
+                        }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .environment(\.defaultMinListRowHeight, model.rowHeight)
+                    // "Reveal in sidebar" sets scrollTarget; FlatRow.id is the node id, so
+                    // the proxy can reach it. Cleared async so revealing the same node twice
+                    // still registers as a change.
+                    .onChange(of: model.scrollTarget) { _, target in
+                        guard let target else { return }
+                        withAnimation { proxy.scrollTo(target, anchor: .center) }
+                        DispatchQueue.main.async { model.scrollTarget = nil }
+                    }
+                }
+                .searchable(text: $model.searchText, placement: .sidebar, prompt: Text(t("Search.Placeholder")))
+                .contextMenu {
+                    Menu(t("Toolbar.NewConnection")) {
+                        Button("RDP") { model.selectedNodeID = nil; model.addConnection(protocolType: "RDP") }
+                        Button("SSH2") { model.selectedNodeID = nil; model.addConnection(protocolType: "SSH2") }
+                        Button("Telnet") { model.selectedNodeID = nil; model.addConnection(protocolType: "Telnet") }
+                        Button("HTTP") { model.selectedNodeID = nil; model.addConnection(protocolType: "HTTP") }
+                        Button("HTTPS") { model.selectedNodeID = nil; model.addConnection(protocolType: "HTTPS") }
+                        Button("External App (IntApp)") { model.selectedNodeID = nil; model.addConnection(protocolType: "IntApp") }
+                    }
+                    Button(t("Toolbar.NewFolder")) {
+                        model.selectedNodeID = nil
+                        model.addFolder()
+                    }
+                }
+                .frame(maxHeight: .infinity)
+
+                // Read-only status bar with Host/User/Pass + click-to-copy.
+                ConnectionStatusBar()
+            }
+        } else {
+            VStack(spacing: 8) {
+                Image(systemName: "tray")
+                    .font(.largeTitle).foregroundStyle(.secondary)
+                Text(model.loadError ?? t("Placeholder.NoFile"))
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Button(t("Menu.NewFile")) { model.newDocumentPanel() }
+                    Button(t("Menu.OpenFile")) { model.openFilePanel() }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+            .padding()
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        VStack(spacing: 0) {
+            if !model.sessions.isEmpty && !model.tabBarsHidden {
+                // The panel switcher is where you are, not a tool, so it lives in the
+                // content and not in the toolbar. It used to sit in the toolbar's principal
+                // slot, and macOS folded it into the overflow chevron as soon as the other
+                // items needed the room — with a dozen panels that was always — where it
+                // rendered as one greyed-out name. A window with 54 tabs across 12 panels
+                // then showed the two of the current panel and no way to the rest.
+                PanelTabBar()
+                Divider()
+                SessionTabBar()
+                Divider()
+            }
+            ZStack {
+                // Sessions stay alive in the hierarchy -> the ssh process doesn't restart when switching tabs.
+                ForEach(model.sessions) { session in
+                    SessionView(session: session,
+                                isActive: session.id == model.selectedSessionID,
+                                fontSize: model.terminalFontSize)
+                        .opacity(session.id == model.selectedSessionID ? 1 : 0)
+                        .allowsHitTesting(session.id == model.selectedSessionID)
+                }
+                if model.selectedSessionID == nil {
+                    placeholder
+                }
+            }
+        }
+    }
+
+    private var placeholder: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "rectangle.connected.to.line.below")
+                .font(.system(size: 40)).foregroundStyle(.secondary)
+            Text(t("Placeholder.SelectConnection"))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct TreeRow: View {
+    @EnvironmentObject var model: AppModel
+    let row: FlatRow
+    @State private var hovering = false
+    @State private var rowHeight: CGFloat = 26
+
+    private var isDropInto: Bool {
+        model.dropIndicator?.id == row.node.id && model.dropIndicator?.pos == .into
+    }
+    private var rowFill: Color {
+        if model.selectedNodeID == row.node.id { return Color.accentColor.opacity(0.22) }
+        if isDropInto { return Color.accentColor.opacity(0.30) }
+        if hovering { return Color.primary.opacity(0.07) }
+        return .clear
+    }
+
+    var body: some View {
+        let node = row.node
+        HStack(spacing: 0) {
+            // Tree guide lines (like mRemoteNG on Windows).
+            ForEach(0...row.depth, id: \.self) { i in
+                let isFirstRootAtDepth0 = (i == 0 && row.node.id == model.doc?.roots.first?.id)
+                if i < row.depth {
+                    let hasBelow = hasSubsequentSiblings(for: node, atDepth: i, currentDepth: row.depth, doc: model.doc)
+                    TreeColumnView(targetDepth: i, rowHeight: CGFloat(model.rowHeight), type: hasBelow ? .vertical : .empty, isFirstRootAtDepth0: isFirstRootAtDepth0)
+                } else {
+                    let hasBelow = hasSubsequentSiblings(for: node, atDepth: i, currentDepth: row.depth, doc: model.doc)
+                    if node.isContainer {
+                        TreeColumnView(targetDepth: i, rowHeight: CGFloat(model.rowHeight), type: .toggle(isExpanded: model.expandedIDs.contains(node.id), hasBelow: hasBelow) {
+                            model.toggleExpanded(node.id)
+                        }, isFirstRootAtDepth0: isFirstRootAtDepth0)
+                    } else {
+                        TreeColumnView(targetDepth: i, rowHeight: CGFloat(model.rowHeight), type: .leaf(hasBelow: hasBelow), isFirstRootAtDepth0: isFirstRootAtDepth0)
+                    }
+                }
+            }
+            
+            NodeRow(node: node)
+                .padding(.leading, 4)
+            
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: model.rowHeight)
+        .background(
+            RoundedRectangle(cornerRadius: 5)
+                .fill(rowFill)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5)
+                        .strokeBorder(Color.accentColor, lineWidth: isDropInto ? 1.5 : 0)
+                )
+        )
+        .background(
+            GeometryReader { g in
+                Color.clear.onAppear { rowHeight = g.size.height }
+                    .onChange(of: g.size.height) { _, h in rowHeight = h }
+            }
+        )
+        .overlay(alignment: .top) {
+            if model.dropIndicator?.id == node.id && model.dropIndicator?.pos == .above {
+                insertionLine
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if model.dropIndicator?.id == node.id && model.dropIndicator?.pos == .below {
+                insertionLine
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture(count: 2) {
+            model.selectedNodeID = node.id
+            if node.isContainer { model.toggleExpanded(node.id) }
+            else { model.connect(node) }
+        }
+        .onTapGesture(count: 1) { model.selectedNodeID = node.id }
+        .contextMenu {
+            Button(t("Context.Edit")) {
+                model.selectedNodeID = node.id
+                model.editorVisible = true
+            }
+            .keyboardShortcut(.return)
+            Divider()
+            if !node.isContainer {
+                Button(t("Context.Connect")) { model.connect(node) }
+                if node.protocolType.hasPrefix("SSH") {
+                    Button(t("Context.SFTP")) { model.openSFTP(node) }
+                }
+                if !model.externalTools.isEmpty {
+                    Menu(t("Context.ExternalToolsSubmenu")) {
+                        ForEach(model.externalTools) { tool in
+                            Button(tool.name) { model.runTool(tool, on: node) }
+                        }
+                    }
+                }
+                Divider()
+            }
+            Menu(t("Context.MoveTo")) {
+                FolderDestinationMenu(node: node, folder: nil, isCopy: false)
+            }
+            Menu(t("Context.CopyTo")) {
+                FolderDestinationMenu(node: node, folder: nil, isCopy: true)
+            }
+            Divider()
+            Menu(t("Context.NewConnectionHere")) {
+                Button("RDP") { model.selectedNodeID = node.id; model.addConnection(protocolType: "RDP") }
+                Button("SSH2") { model.selectedNodeID = node.id; model.addConnection(protocolType: "SSH2") }
+                Button("Telnet") { model.selectedNodeID = node.id; model.addConnection(protocolType: "Telnet") }
+                Button("HTTP") { model.selectedNodeID = node.id; model.addConnection(protocolType: "HTTP") }
+                Button("HTTPS") { model.selectedNodeID = node.id; model.addConnection(protocolType: "HTTPS") }
+                Button("External App (IntApp)") { model.selectedNodeID = node.id; model.addConnection(protocolType: "IntApp") }
+            }
+            Button(t("Context.NewFolderHere")) { model.selectedNodeID = node.id; model.addFolder() }
+            Button(t("Context.Duplicate")) { model.duplicateNode(node) }
+            Divider()
+            Button(t("Context.Delete"), role: .destructive) { model.pendingDelete = node }
+        }
+        .onDrag {
+            NSItemProvider(object: node.id as NSString)
+        } preview: {
+            HStack(spacing: 6) {
+                Image(systemName: node.iconInfo.symbol).foregroundStyle(node.iconInfo.color)
+                Text(node.name)
+            }
+            .padding(8)
+            .background(.regularMaterial)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .onDrop(of: [.text], delegate: RowDropDelegate(node: node, rowHeight: rowHeight, model: model))
+    }
+
+    private var insertionLine: some View {
+        Rectangle()
+            .fill(Color.accentColor)
+            .frame(height: 2)
+            .overlay(alignment: .leading) {
+                Circle().fill(Color.accentColor).frame(width: 6, height: 6).offset(x: -2)
+            }
+            .padding(.leading, CGFloat(row.depth) * 16 + 18)
+            .allowsHitTesting(false)
+    }
+
+    private func hasSubsequentSiblings(for node: MRNGNode, atDepth targetDepth: Int, currentDepth: Int, doc: ConfCons?) -> Bool {
+        guard let doc = doc else { return false }
+        var cur = node
+        var d = currentDepth
+        while d > targetDepth {
+            guard let p = cur.parent else { return false }
+            cur = p
+            d -= 1
+        }
+        
+        if let parent = cur.parent {
+            if let idx = parent.children.firstIndex(where: { $0 === cur }) {
+                return idx < parent.children.count - 1
+            }
+        } else {
+            if let idx = doc.roots.firstIndex(where: { $0 === cur }) {
+                return idx < doc.roots.count - 1
+            }
+        }
+        return false
+    }
+}
+
+/// Drop with positioning (above / below / into folder) based on cursor location.
+struct RowDropDelegate: DropDelegate {
+    let node: MRNGNode
+    let rowHeight: CGFloat
+    let model: AppModel
+
+    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.text]) }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let y = info.location.y
+        let pos: DropPos
+        if node.isContainer {
+            if y < rowHeight * 0.25 { pos = .above }
+            else if y > rowHeight * 0.75 { pos = .below }
+            else { pos = .into }
+        } else {
+            pos = y < rowHeight * 0.5 ? .above : .below
+        }
+        model.setDropIndicator(DropIndicator(id: node.id, pos: pos))
+        return DropProposal(operation: .move) // cursor "mutare", nu "+"
+    }
+
+    func dropExited(info: DropInfo) {
+        if model.dropIndicator?.id == node.id { model.clearDropIndicator() }
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let pos = model.dropIndicator?.pos ?? .into
+        model.clearDropIndicator()
+        guard let provider = info.itemProviders(for: [.text]).first else { return false }
+        let target = node
+        provider.loadObject(ofClass: NSString.self) { obj, _ in
+            guard let idStr = obj as? String else { return }
+            DispatchQueue.main.async {
+                model.performMove(draggedID: idStr, target: target, pos: pos)
+            }
+        }
+        return true
+    }
+}
+
+/// Icon for a node: folder for containers, the real mRemoteNG icon per the Icon attribute,
+/// falling back to an SF Symbol based on the protocol.
+struct NodeIconView: View {
+    // Pass values (not the node object) so SwiftUI re-renders on icon change.
+    let isContainer: Bool
+    let iconName: String
+    let fallbackSymbol: String
+    let fallbackColor: Color
+
+    init(node: MRNGNode) {
+        isContainer = node.isContainer
+        iconName = node.icon
+        let info = node.iconInfo
+        fallbackSymbol = info.symbol
+        fallbackColor = info.color
+    }
+
+    var body: some View {
+        if isContainer {
+            Image(systemName: "folder.fill").resizable().scaledToFit().foregroundStyle(Color.accentColor)
+        } else if let img = IconLibrary.image(iconName) {
+            Image(nsImage: img).resizable().interpolation(.high).scaledToFit()
+        } else {
+            Image(systemName: fallbackSymbol).resizable().scaledToFit().foregroundStyle(fallbackColor)
+        }
+    }
+}
+
+struct NodeRow: View {
+    @EnvironmentObject var model: AppModel
+    let node: MRNGNode
+    
+    private var isConnected: Bool {
+        model.sessions.contains { $0.node.id == node.id }
+    }
+    
+    var body: some View {
+        HStack(spacing: 6) {
+            NodeIconView(node: node)
+                .frame(width: 16, height: 16)
+                .overlay(alignment: .bottomTrailing) {
+                    if isConnected {
+                        // Keep the badge inside the icon's 16x16 footprint so it
+                        // never gets clipped or overlaps the next row at small
+                        // row heights.
+                        ConnectedBadgeView()
+                    }
+                }
+            Text(node.name)
+                .font(.system(size: model.uiFontSize))
+                .lineLimit(1)
+            if !node.isContainer && model.showProtocol {
+                Spacer(minLength: 4)
+                Text(node.protocolType)
+                    .font(.system(size: max(9, model.uiFontSize - 4)))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct PanelTabBar: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                ForEach(model.panels(), id: \.self) { panel in
+                    Button { model.selectPanel(panel) } label: {
+                        HStack(spacing: 6) {
+                            Text(panel)
+                                .font(.callout)
+                                .fontWeight(panel == model.selectedPanel ? .semibold : .regular)
+                            // How many tabs wait behind each name: a dozen panels are a lot
+                            // of doors, and the number says which are worth opening.
+                            Text("\(model.sessions(inPanel: panel).count)")
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(panel == model.selectedPanel ? Color.accentColor.opacity(0.22) : Color.clear)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+            .padding(.horizontal, 8).padding(.vertical, 3)
+        }
+        .background(.bar)
+    }
+}
+
+/// Measured frame of every tab, in the tab bar's coordinate space. The drag gesture needs
+/// them to tell which tab the pointer is over — the same job DockPanelSuite's hit-testing
+/// does on Windows.
+private struct TabFramesKey: PreferenceKey {
+    static var defaultValue: [UUID: CGRect] = [:]
+    static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
+struct SessionTabBar: View {
+    @EnvironmentObject var model: AppModel
+    @State private var frames: [UUID: CGRect] = [:]
+
+    static let space = "mrnxt.tabbar"
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 2) {
+                    ForEach(model.sessions(inPanel: model.selectedPanel)) { session in
+                        SessionTabView(session: session, frames: frames)
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .coordinateSpace(name: Self.space)
+                .onPreferenceChange(TabFramesKey.self) { frames = $0 }
+                // The reorder must land in one frame, and no ambient animation (the
+                // scroll-into-view one below) may adopt it.
+                .animation(nil, value: model.sessions.map(\.id))
+            }
+            // Opening a connection from the sidebar selects its tab, but with enough tabs
+            // open that tab can be off-screen — it was selected and invisible until you
+            // scrolled the bar by hand. Bring it into view whenever the selection changes.
+            .onChange(of: model.selectedSessionID) { _, id in
+                guard let id else { return }
+                withAnimation { proxy.scrollTo(id, anchor: .center) }
+            }
+            .onAppear {
+                if let id = model.selectedSessionID { proxy.scrollTo(id, anchor: .center) }
+            }
+        }
+    }
+}
+
+/// One tab.
+///
+/// Reordering is driven by a DragGesture, not by `.onDrag`/`.onDrop`. Those are the system
+/// drag-and-drop machinery, and they brought overlapping drop targets that swallowed drops,
+/// a snapshot preview drawn over the bar, and no reliable cancel callback. mRemoteNG hits
+/// the same problem on Windows and solves it the same way: DockPanelSuite never calls
+/// DoDragDrop, it captures the mouse and tracks the moves itself.
+struct SessionTabView: View {
+    @EnvironmentObject var model: AppModel
+    let session: Session
+    let frames: [UUID: CGRect]
+    @State private var dragX: CGFloat = 0
+
+    private var isDragging: Bool { model.draggingSessionID == session.id }
+    private var showsMarker: Bool { model.tabDropTargetID == session.id && !isDragging }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            NodeIconView(node: session.node).frame(width: 14, height: 14)
+            Text(session.title).lineLimit(1)
+            Button {
+                model.closeSession(session.id)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption2)
+                    .frame(width: 16, height: 16)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(session.id == model.selectedSessionID
+                    ? Color.accentColor.opacity(0.22) : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        // Insertion marker on the edge the tab would land on.
+        .overlay(alignment: model.tabDropBefore ? .leading : .trailing) {
+            if showsMarker {
+                RoundedRectangle(cornerRadius: 1)
+                    .fill(Color.accentColor)
+                    .frame(width: 2)
+                    .padding(.vertical, 2)
+            }
+        }
+        // Report this tab's frame so the gesture can hit-test against it.
+        .background(
+            GeometryReader { geo in
+                Color.clear.preference(
+                    key: TabFramesKey.self,
+                    value: [session.id: geo.frame(in: .named(SessionTabBar.space))])
+            }
+        )
+        // The tab follows the pointer. .offset only moves the drawing, so the bar's layout
+        // stays put and nothing reflows mid-drag.
+        .offset(x: isDragging ? dragX : 0)
+        .opacity(isDragging ? 0.75 : 1)
+        .zIndex(isDragging ? 1 : 0)
+        .modifier(TabHoverPreview(sessionID: session.id, enabled: model.tabHoverPreview))
+        .onTapGesture {
+            model.hideTabPreview()
+            model.selectedSessionID = session.id
+        }
+        .gesture(
+            DragGesture(minimumDistance: 6, coordinateSpace: .named(SessionTabBar.space))
+                .onChanged { value in
+                    if model.draggingSessionID != session.id { model.draggingSessionID = session.id }
+                    dragX = value.translation.width
+                    model.updateTabDrop(pointerX: value.location.x, frames: frames,
+                                        dragged: session.id)
+                }
+                .onEnded { _ in
+                    dragX = 0
+                    model.commitTabDrop()
+                }
+        )
+        .contextMenu {
+            Button(t("Context.Reconnect")) { model.reconnect(session) }
+            Button(t("Context.Disconnect")) { model.closeSession(session.id) }
+            if session.kind == .rdp {
+                Divider()
+                Button(t("Context.SendCtrlAltDel")) { model.sendCtrlAltDel(session) }
+                Button(t("Context.ConnectionInfo")) { ConnectionInfoWindow.show(session) }
+            }
+            Divider()
+            Button(t("Context.RevealInSidebar")) { model.revealInSidebar(session.node) }
+            Button(t("Context.EditConnection")) {
+                // Jump straight to this connection's editor — also selects it
+                // in the sidebar so it's clear which one is being edited,
+                // instead of hunting for it in the tree.
+                model.selectedNodeID = session.node.id
+                model.editorVisible = true
+            }
+            Button(t("Context.RenameTab")) { model.promptAndRename(session) }
+            Button(t("Context.DuplicateTab")) { model.duplicate(session) }
+            if !session.password.isEmpty {
+                Divider()
+                Button(t("Context.CopyPassword")) { model.copyPassword(session) }
+            }
+        }
+    }
+}
+
+struct SessionView: View {
+    @EnvironmentObject var model: AppModel
+    let session: Session
+    var isActive: Bool = false
+    var fontSize: Double = 13
+    var body: some View {
+        switch session.kind {
+        case .ssh, .telnet, .sftp, .externalTool:
+            TerminalContainer(
+                session: session,
+                isActive: isActive,
+                fontSize: fontSize,
+                theme: model.terminalTheme,
+                cursorBlinkSpeed: model.cursorBlinkSpeed,
+                optionAsMetaKey: model.optionAsMetaKey,
+                scrollbackLines: model.scrollbackLines,
+                onTitleChange: { newTitle in
+                    model.updateTitleFromTerminal(session.id, newTitle)
+                },
+                onEnded: { model.sessionEnded(session.id) }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .rdp:
+            RDPContainer(session: session, isActive: isActive, onDisconnect: {
+                if model.closeTabOnDisconnect { model.closeSession(session.id) }
+            }, onEnded: {
+                model.sessionEnded(session.id)
+            }, onNeedsReconnect: {
+                model.reconnect(session)
+            })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .http:
+            HTTPContainer(session: session)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .externalApp:
+            // Only reached when the tool cannot be run: none named, or none by that name.
+            unsupported(session.node.externalApp.isEmpty
+                        ? t("Error.ExternalAppNone")
+                        : String(format: t("Error.ExternalAppMissing"), session.node.externalApp))
+        case .unsupported:
+            unsupported(String(format: t("Error.NotImplemented"), session.node.protocolType))
+        }
+    }
+
+    private func unsupported(_ msg: String) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: session.node.sfSymbol).font(.system(size: 36))
+            Text("\(session.node.hostname):\(session.node.port)").font(.headline)
+            Text(msg).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Rests on a tab for a moment and asks the model to show that tab's live preview. Only
+/// attached when the preview is on in Settings, so with it off the tabs carry no hover
+/// tracking at all.
+struct TabHoverPreview: ViewModifier {
+    static let space = "mrngWindow"
+    @EnvironmentObject var model: AppModel
+    let sessionID: UUID
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.background(
+                GeometryReader { geo in
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onHover { inside in
+                            model.hoverTab(sessionID, inside: inside,
+                                           anchor: geo.frame(in: .named(Self.space)))
+                        }
+                }
+            )
+        } else {
+            content
+        }
+    }
+}

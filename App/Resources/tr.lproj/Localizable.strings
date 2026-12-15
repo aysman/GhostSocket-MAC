@@ -1,0 +1,491 @@
+/* Language picker labels */
+"Language.Auto" = "Sistem saptanmışı";
+
+/* Toolbar / menus */
+"Toolbar.NewConnection" = "Yeni bağlantı";
+"Toolbar.NewFolder" = "Yeni klasör";
+"Toolbar.Save" = "Kaydet (Cmd+S)";
+"Toolbar.ExpandAll" = "Tümünü genişlet";
+"Toolbar.CollapseAll" = "Tümünü daralt";
+"Toolbar.SortAlphabetical" = "Alfabetik sırala (önce bağlantılar, sonra klasörler)";
+"Toolbar.EditSelected" = "Kenar çubuğunda seçili bağlantının tüm özelliklerini düzenle";
+
+/* Menus */
+"Menu.About" = "GhostSocket Hakkında";
+"Menu.CheckForUpdates" = "Güncellemeleri Denetle…";
+"Menu.HelpWindow" = "GhostSocket Yardım";
+"Menu.ViewOnGitHub" = "GitHub'da Kaynak Kodunu Görüntüle";
+"Menu.ReportIssue" = "Sorun Bildir...";
+"Menu.EmailAuthor" = "Geliştiriciye E-posta Gönder";
+"Menu.NewFile" = "Yeni yapılandırma...";
+"Menu.OpenFile" = "confCons.xml Aç...";
+"Menu.CloseFile" = "Yapılandırmayı kapat";
+"Menu.NewWindow" = "Yeni pencere";
+"Menu.CloseTab" = "Sekmeyi kapat";
+"Menu.CloseWindow" = "Pencereyi kapat";
+"Menu.ImportRoyalTS" = "Royal TS belgesini içe aktar...";
+"Import.RoyalPrompt" = "Bir Royal TS belgesi seçin (.rtsz)";
+"Import.DoneTitle" = "İçe aktarma tamamlandı";
+"Import.DoneBody" = "\"%2$@\" konumundan %1$d bağlantı içe aktarıldı.";
+"Import.NoPasswordNote" = "%d parola içe aktarılmadı: Royal TS bunları belgenin anahtarıyla şifrelenmiş olarak saklar.";
+"Import.SkippedNote" = "Atlandı, mRemoteNG karşılığı yok: %@.";
+"Import.FailedTitle" = "İçe aktarma başarısız";
+"Menu.Save" = "Kaydet";
+"NewDoc.Prompt" = "Yeni yapılandırmanın nereye kaydedileceğini seçin.";
+"NewDoc.FailedTitle" = "Yapılandırma oluşturulamadı";
+"Error.SaveFailed" = "Kaydetme başarısız: %@";
+"Menu.ZoomIn" = "Terminal metnini büyüt";
+"Menu.ZoomOut" = "Terminal metnini küçült";
+"Menu.Appearance" = "Görünüş";
+"Menu.ExternalTools" = "Harici araçlar";
+
+/* Settings */
+"Settings.Title" = "Ayarlar";
+"Settings.Appearance" = "Görünüş";
+"Settings.Tools" = "Harici araçlar";
+"Settings.Language" = "Dil";
+"Settings.UIFontSize" = "Arayüz font boyutu: %d";
+"Settings.TerminalFontSize" = "Terminal font boyutu: %d";
+"Settings.NetworkSyntaxHighlighting" = "Network CLI syntax highlighting";
+"Settings.NetworkSyntaxHighlightingNote" = "Colorizes IP addresses, interfaces (Cisco, Fortinet, Check Point, Palo Alto), UP/DOWN states, and MAC addresses using the active terminal theme.";
+"Settings.TerminalTheme" = "Terminal teması";
+"Settings.Scrollback" = "Terminal geçmişi";
+"Settings.ScrollbackLines" = "%@ satır";
+"Settings.ScrollbackNote" = "Terminalin tutacağı geçmiş satır sayısı. Açık sekmeler için de geçerlidir; daha fazla satır daha fazla bellek demektir.";
+"Settings.RowHeight" = "Satır yüksekliği: %d";
+"Settings.ShowProtocol" = "Listede protokol türünü (RDP/SSH) göster";
+"Settings.CloseTabOnDisconnect" = "Bağlantı kesildiğinde sekmeyi kapat (RDP)";
+"Settings.RestoreSessions" = "Açılışta son oturumun bağlantılarını yeniden aç";
+"Settings.Autosave" = "Değişiklikleri otomatik kaydet";
+"Settings.AutosaveOff" = "Kapalı";
+"Settings.AutosaveMinutes" = "Her %d dk";
+"Settings.AutosaveNote" = "Kaydedilmemiş değişiklikler varken yapılandırmayı kendiliğinden yazar, böylece pencereyi kapatmak veya uygulamadan çıkmak veri kaybına yol açmaz. backups klasöründeki yedek, açılan dosya başına ilk kaydetmeden önce bir kez oluşturulur.";
+"Settings.BackupKeep" = "Saklanacak yedek kopyalar";
+"Settings.BackupKeepOff" = "Yedekleme";
+"Settings.BackupKeepCount" = "%d kopya";
+"Settings.BackupKeepNote" = "Her kaydetme işlemi, önce dosyayı yanındaki backups klasörüne kopyalar ve ardından bu sayının üzerindeki en eski kopyaları siler — Windows'taki mRemoteNG ile aynıdır (10 adet tutar). Otomatik kaydetme açıkken geçmiş yaklaşık bu aralık kadar geriye gider. Kapatıldığında yeni kopyalar oluşturulmaz; mevcut olanlara dokunulmaz.";
+"Settings.RestoreWindows" = "Açılışta aynı yapılandırma dosyalarını yeniden aç";
+"Settings.RestoreWindowsNote" = "Bırakıldıkları şekilde dosya başına bir pencere. Kapalı olması, başlangıçta tek bir pencere anlamına gelir.";
+"Settings.DiagnosticLogging" = "Tanılama günlük kaydı (RDP)";
+"Settings.DiagnosticLoggingNote" = "~/Library/Logs/GhostSocket/GhostSocket.log dosyasına yazar";
+"Settings.RevealLog" = "Finder'da Göster";
+"Settings.ShowPasswordPlain" = "Durum çubuğunda parolayı açık metin olarak göster";
+"Settings.MasterPassword" = "Ana parola";
+"Settings.MasterPasswordDefault" = "varsayılan (genel)";
+"Settings.MasterPasswordCustom" = "özel";
+"Settings.MasterPasswordChange" = "Değiştir...";
+"Settings.MasterPasswordNote" = "Kayıtlı parolalar bununla şifrelenir. mRemoteNG'nin varsayılan parolası herkes tarafından bilinir; bu nedenle dosyaya sahip olan herkes tüm parolaları okuyabilir. Açık dosya için geçerlidir; yazmak için kaydedin.";
+"Settings.MasterPasswordFor" = "%@ için geçerlidir — en öndeki pencere.";
+"Unlock.Title" = "Bu dosya korumalı";
+"Unlock.Body" = "%@ bir ana parola ile şifrelenmiştir. Parola girilene kadar bağlantıların kullanılabilir bir parolası olmaz.";
+"Unlock.Wrong" = "Hatalı parola.";
+"Unlock.Remember" = "Anahtar zincirimde hatırla";
+"Unlock.Action" = "Kilidi Aç";
+"Master.ChangeTitle" = "Ana parolayı değiştir";
+"Master.ChangeBody" = "Kayıtlı tüm parolalar yeni anahtar ifadeyle yeniden şifrelenir ve Windows'taki mRemoteNG de bunu sorar. Kaybederseniz parolalar kurtarılamaz.";
+"Master.New" = "Yeni parola";
+"Master.Confirm" = "Doğrula";
+"Master.Mismatch" = "Girilen iki parola birbiriyle eşleşmiyor.";
+"Master.Apply" = "Değiştir";
+"Master.Remove" = "Korumayı kaldır";
+"Settings.SharedFolder" = "Paylaşılan klasör (RDP)";
+"Settings.SharedFolderNone" = "yok";
+"Settings.SharedFolderChoose" = "Seç...";
+"Settings.SharedFolderClear" = "Temizle";
+"Settings.SharedFolderNote" = "Oturum içinde \\\\tsclient altında hem okunabilir hem de yazılabilir bir sürücü olarak görünür. Burası boşken hiçbir şey paylaşılmaz. Daha sonra açılan oturumlar için geçerlidir.";
+"Settings.LanguagePicker" = "Arayüz dili";
+"Settings.LanguageNote" = "Bazı etiketler görünüm yeniden çizildiğinde güncellenebilir.";
+"Settings.ToolsMacros" = "Kullanılabilir makrolar: %Host% %Username% %Port% %Password% %Domain% %Name%";
+"Settings.ToolNamePlaceholder" = "Ad";
+"Settings.ToolCommandPlaceholder" = "Komut (örn. ping -c 5 %Host%)";
+"Settings.ToolDelete" = "Sil";
+"Settings.ToolAdd" = "Araç ekle";
+
+/* Context menu */
+"Context.Edit" = "Düzenle...";
+"Context.Connect" = "Bağlan";
+"Context.SFTP" = "Dosya aktar (SFTP)";
+"Context.ExternalToolsSubmenu" = "Harici araçlar";
+"Context.NewConnectionHere" = "Buraya yeni bağlantı";
+"Context.NewFolderHere" = "Buraya yeni klasör";
+"Context.Duplicate" = "Çoğalt";
+"Context.Delete" = "Sil";
+"Context.Reconnect" = "Yeniden bağlan";
+"Context.Disconnect" = "Bağlantıyı kes";
+"Context.SendCtrlAltDel" = "Ctrl+Alt+Del Gönder";
+"Context.RenameTab" = "Sekmeyi yeniden adlandır...";
+"Context.DuplicateTab" = "Sekmeyi çoğalt";
+"Context.CopyPassword" = "Parolayı kopyala";
+"Context.EditConnection" = "Bağlantıyı düzenle...";
+"Context.RevealInSidebar" = "KENAR ÇUBUĞUNDA GÖSTER";
+
+/* Sidebar search */
+"Search.Placeholder" = "Bağlantılarda ara";
+
+/* Placeholders */
+"Placeholder.NoFile" = "Yüklü dosya yok";
+"Placeholder.SelectConnection" = "Ağaçtan bir bağlantı seçin";
+"Placeholder.SelectToEdit" = "Düzenlemek için bir bağlantı seçin";
+
+/* Status bar */
+"StatusBar.NoSelection" = "Seçili bağlantı yok";
+"StatusBar.Host" = "Sunucu";
+"StatusBar.User" = "Kullanıcı";
+"StatusBar.Domain" = "Etki Alanı";
+"StatusBar.InheritedHint" = "Klasörden devralındı — burada belirlemek için düzenleyicide Devral onay kutusunun işaretini kaldırın.";
+"StatusBar.Pass" = "Parola";
+"StatusBar.Copied" = "%@ kopyalandı";
+"StatusBar.CopyHint" = "%@ kopyala";
+"StatusBar.Elements" = "%d öge";
+
+/* Editor sheet */
+"Editor.Category.General" = "Genel";
+"Editor.Category.Connection" = "Bağlantı";
+"Editor.Category.Credentials" = "Kimlik Bilgileri";
+"Editor.Category.Appearance" = "Görünüş";
+"Editor.Category.Advanced" = "Gelişmiş";
+"Editor.FolderSettings" = "Klasör ayarları";
+"Editor.ConnectionSettings" = "Bağlantı ayarları";
+"Editor.Discard" = "Vazgeç";
+"Editor.ApplyClose" = "Uygula ve kapat";
+"Editor.Field.Name" = "Ad";
+"Editor.Field.Description" = "Açıklama";
+"Editor.Field.Icon" = "Simge";
+"Editor.Field.Protocol" = "Protokol";
+"Editor.Field.Port" = "Port";
+"Editor.Field.Host" = "Sunucu";
+"Editor.Field.JumpHost" = "Atlama sunucusu";
+"Editor.JumpHost.Direct" = "Doğrudan bağlantı";
+"Editor.JumpHostNone" = "Yukarıdaki sunucuya doğrudan bağlanır.";
+"Editor.JumpHostMissing" = "Seçilen atlama sunucusu artık bu dosyada yok, bağlantı doğrudan kuruluyor.";
+"Editor.JumpHostChain" = "Rota: %@";
+"Editor.Field.Panel" = "Panel";
+"Editor.Field.RedirectDiskDrives" = "Klasör paylaş (disk yönlendirme)";
+"Editor.Field.SharedFolder" = "Klasör";
+"Editor.RedirectDiskDrivesFallback" = "Bu bağlantıda tanımlı klasör yok — Ayarlar'daki %@ değerine geri dönülür.";
+"Editor.RedirectDiskDrivesFolder" = "Bu bağlantıyla %@ klasörünü \\\\tsclient altında bir sürücü olarak paylaşır.";
+"Editor.RedirectDiskDrivesNoFolder" = "Henüz paylaşılan klasör seçilmedi — Ayarlar'dan bir tane belirleyin, aksi takdirde hiçbir şey paylaşılmaz.";
+"Editor.Field.Username" = "Kullanıcı adı";
+"Editor.Field.Domain" = "Etki alanı";
+"Editor.Field.Password" = "Parola";
+"Editor.ContainerNote" = "Klasörlerin kendilerine ait bir bağlantısı yoktur. Bu ayarlar alt ögeler tarafından devralınır.";
+"Editor.ItemsCount" = "%d öge";
+"Editor.AdvancedNote" = "Ham düğüm öznitelikleri (şimdilik salt okunur).";
+"Editor.CopyPassword" = "Parolayı kopyala";
+"Editor.PastePassword" = "Parolayı yapıştır";
+"Editor.ShowPassword" = "Parolayı göster";
+"Editor.HidePassword" = "Parolayı gizle";
+"Editor.Inherit" = "Devral";
+"Editor.InheritHelp" = "Üst klasördeki değeri kullan";
+"Editor.InheritNoParent" = "Devralınacak üst klasör yok";
+
+/* Connection / save */
+"Connection.NewConnectionName" = "Yeni bağlantı";
+"Connection.NewFolderName" = "Yeni klasör";
+"Connection.CopyNameFormat" = "%@ kopyası";
+"Connection.CopyNameNumberedFormat" = "%@ kopyası %d";
+"Connection.SaveButton" = "Değişiklikleri kaydet";
+"Connection.Saved" = "Kaydedildi";
+"Connection.Connect" = "Bağlan";
+"Connection.Element" = "%d öge";
+"Connection.Elements" = "%d öge";
+
+/* Delete dialog */
+"Delete.Title" = "\"%@\" silinsin mi?";
+"Delete.Folder" = "Klasör ve tüm içeriği silinecek (Kaydet'e basana kadar kaydedilmez).";
+"Delete.Connection" = "Bağlantı silinecek.";
+"Delete.Confirm" = "Sil";
+"Delete.Cancel" = "Vazgeç";
+"Quit.Title" = "GhostSocket uygulamasından çıkılsın mı?";
+"Quit.BodySessions" = "%d bağlantı hala açık ve bağlantıları kesilecek.";
+"Quit.BodyUnsaved" = "Yapılandırmada kaydedilmemiş değişiklikler var.";
+"Quit.BodyBoth" = "%d bağlantı hala açık ve yapılandırmada kaydedilmemiş değişiklikler var.";
+"Quit.Confirm" = "Çık";
+"Quit.SaveAndQuit" = "Kaydet ve çık";
+"Status.ReconnectingLegacyGraphics" = "Eski sunucu — grafik işlem hattı olmadan yeniden bağlanılıyor...";
+"CloseWindow.Title" = "Bu pencere kapatılsın mı?";
+"CloseWindow.BodySessions" = "Bu pencerede %d bağlantı açık ve bağlantıları kesilecek.";
+"CloseWindow.BodyUnsaved" = "Bu pencerenin yapılandırmasında kaydedilmemiş değişiklikler var.";
+"CloseWindow.BodyBoth" = "Bu pencerede %d bağlantı açık ve yapılandırmasında kaydedilmemiş değişiklikler var.";
+"CloseWindow.Confirm" = "Kapat";
+"CloseWindow.SaveAndClose" = "Kaydet ve kapat";
+
+/* Errors / load */
+"Error.ParseFailed" = "Ayrıştırılamadı: %@";
+"Error.CustomMaster" = "Bu dosya özel bir ana parola kullanıyor (henüz desteklenmiyor).";
+"Error.NotImplemented" = "Protokol uygulanmadı: %@";
+"Error.ExternalAppPending" = "Harici uygulama (IntApp) desteği çok yakında.";
+
+/* Rename tab dialog */
+"Rename.Title" = "Sekmeyi yeniden adlandır";
+
+/* Folder/conn type display */
+"Type.Folder" = "Klasör";
+"Type.Connection" = "Bağlantı";
+
+/* Help window */
+"Help.WindowTitle" = "GhostSocket Yardım";
+"Help.Tagline" = "macOS için yerel çok protokollü uzak bağlantı istemcisi";
+"Help.WhatIs.Title" = "GhostSocket nedir?";
+"Help.WhatIs.Body" = "mRemoteNG'nin confCons.xml dosyasını; şifrelenmiş parolalar, klasör ağacı, öznitelik devralma ve paneller dahil olmak üzere olduğu gibi içe aktaran sekmeli bir macOS uzak bağlantı yöneticisidir. SSH, Telnet, SFTP, RDP ve HTTP/HTTPS oturumlarını doğrudan sekmelere yerleştirir; böylece ayrı bir terminal veya RDP istemcisi açmanıza gerek kalmaz.";
+"Help.GettingStarted.Title" = "Başlarken";
+"Help.GettingStarted.Body" = "İlk açılışta uygulama boştur. Sıfırdan bir confCons.xml oluşturmak için Dosya > Yeni yapılandırma... (Cmd+N) veya mevcut bir tanesini (kendinize ait veya Windows'taki mRemoteNG'den dışa aktarılmış) yüklemek için Dosya > confCons.xml Aç... (Cmd+O) seçeneğini kullanın. Uygulamayı bir sonraki başlatışınızda aynı dosyayı otomatik olarak yeniden açar. Çalışma alanını temizlemek için Dosya > Yapılandırmayı kapat (Cmd+Shift+W) seçeneğini kullanın.";
+"Help.Connecting.Title" = "Bir sunucuya bağlanma";
+"Help.Connecting.Body" = "Yeni bir sekmede açmak için kenar çubuğundaki bir bağlantıya çift tıklayın. Sekmeler arasında geçiş yaptığınızda oturumlar canlı kalır — alttaki ssh/RDP işlemi yeniden başlatılmaz. Ek eylemler için bir SSH bağlantısına sağ tıklayın: SFTP dosya aktarımı, harici araçlar, yeniden bağlanma, Ctrl+Alt+Del gönderme (RDP için), parolayı kopyalama.";
+"Help.Editing.Title" = "Bağlantıları düzenleme";
+"Help.Editing.Body" = "Bir bağlantıya sağ tıklayıp Düzenle... deyin veya bağlantıyı seçip araç çubuğundaki kaydırıcı simgesine basın. Düzenleyici, solda kategoriler (Genel / Bağlantı / Kimlik Bilgileri / Görünüş / Gelişmiş) ve sağda bir form bulunan Royal TSX tarzı kalıcı bir penceredir. Değişiklikleri kaydetmek için Uygula'ya, geri almak için Vazgeç'e tıklayın. Ağacın altındaki durum çubuğu, mevcut düğümün sunucu / kullanıcı / parola bilgilerini tıklayarak kopyalama özelliğiyle gösterir.";
+"Help.Shortcuts.Title" = "Klavye kestirmeleri";
+"Help.Shortcuts.Body" = "Cmd+N — Yeni yapılandırma\nCmd+O — Yapılandırma aç\nCmd+Shift+W — Yapılandırmayı kapat\nCmd+S — Kaydet\nCmd+= / Cmd+- — Terminal metnini yakınlaştır/uzaklaştır\nCmd+, — Ayarlar\nReturn — Seçili bağlantıyı düzenle\nÇift tıklama — Bağlantıyı yeni sekmede aç";
+"Help.Tips.Title" = "İpuçları";
+"Help.Tips.Body" = "• Bağlantıları ve klasörleri yeniden sıralamak için sürükleyin. Bir düğümü içine taşımak için klasörün üzerine bırakın.\n• Ada, sunucuya, protokole veya açıklamaya göre filtrelemek için kenar çubuğundaki arama alanını kullanın.\n• Paneller (pencerenin üstündeki sekme çubuğu) bağlantıları gruplandırır — farklı bir sekme grubuna koymak için bağlantıdaki Panel özniteliğini ayarlayın.\n• Kaydedilmis bir parola, SSH istediginde sizin yerinize bir kez ve yalnizca oturum kimlik dogrulamasi sirasinda yazilir. Bunun icin bir sey kurmaniza gerek yok.\n• Her kaydetme işlemi, confCons.xml dosyanızın yanındaki backups/ klasöründe zaman damgalı bir yedek oluşturur — asla yanlışlıkla veri kaybetmezsiniz.";
+"Help.Limitations.Title" = "Bilinen kısıtlamalar";
+"Help.Limitations.Body" = "• FullFileEncryption=true (tüm XML'in şifrelenmesi) henüz desteklenmemektedir.\n• 2.6'dan daha yeni şema sürümleri test edilmemiştir.\n• RDP görüntü panosu, sürücü / ses yönlendirme ve uzak imleç görünürlüğü henüz uygulanmamıştır.\n• VNC ve IntApp (harici uygulama başlatma) planlanmaktadır ancak henüz uygulanmamıştır.";
+"Help.MoreInfo" = "Daha fazla bilgi";
+"Help.OpenIssue" = "Hata bildirin veya özellik talep edin";
+"Help.Email" = "Geliştiriciye e-posta gönderin: aysman@interia.pl";
+
+/* Cursor blink + tab title (v0.3) */
+"Settings.CursorBlink" = "İmleç yanıp sönmesi";
+"Settings.UpdateTabTitleFromTerminal" = "Sekme başlığını terminalden güncelle (OSC 0/1/2)";
+"Blink.Off" = "Kapalı";
+"Blink.Slow" = "Yavaş";
+"Blink.Medium" = "Orta";
+"Blink.Fast" = "Hızlı";
+
+/* Security: master password change failures, certificate trust */
+"Master.FailedTitle" = "Ana parola değiştirilmedi";
+"Master.FailedUnreadable" = "%d kayıtlı parola mevcut anahtar ifadeyle çözülemedi, bu nedenle yenisiyle tekrar şifrelenemez. Hiçbir şey değiştirilmedi — yine de değiştirmek bu parolaları kurtarılamaz hale getirirdi.";
+"Master.FailedEncrypt" = "Bir parola şifrelenemedi, bu nedenle hiçbir şey değiştirilmedi.";
+"Error.EncryptionFailed" = "içerik şifrelenemedi";
+"Cert.Title" = "%@ için sertifika doğrulanamıyor";
+"Cert.Body" = "Sunucu, sistemin güvenmediği bir sertifika sundu — kendinden imzalı sertifikaya sahip bir aygıtta beklenen bir durumdur, ancak aynı zamanda araya girilmiş bir bağlantı gibi görünür.
+
+SHA-256 parmak izi:
+%@
+
+Buna güvenmek, bu sunucu için tam olarak bu sertifikayı hatırlar. Değişirse size tekrar sorulacaktır.";
+"Cert.Trust" = "Güven";
+
+/* Terminal: Option as Meta (issue #9 — AltGr layouts) */
+"Settings.OptionAsMeta" = "Option tuşunu Meta tuşu olarak kullan";
+"Settings.OptionAsMetaNote" = "Kapalıyken Option, klavye düzeninizin amaçladığı karakterleri oluşturur — Option ile @, [, { vb. karakterlerin yazıldığı düzenlerde gereklidir. Açıkken Option+tuş, Emacs ve readline'ın Meta olarak adlandırdığı bir ESC önekini gönderir. Option+ok tuşları her iki modda da sözcük bazında hareket eder.";
+
+/* Context menu: move / copy to a folder */
+"Context.MoveTo" = "Şuraya taşı";
+"Context.CopyTo" = "Şuraya kopyala";
+"Context.MoveHere" = "Buraya taşı";
+"Context.CopyHere" = "Buraya kopyala";
+"Context.MoveToRoot" = "En üst düzeye taşı";
+"Context.CopyToRoot" = "En üst düzeye kopyala";
+
+/* What's new */
+"Menu.WhatsNew" = "Yenilikler";
+"WhatsNew.Title" = "Yenilikler";
+"WhatsNew.Running" = "Yüklü sürüm: %@ (yapı %@)";
+"WhatsNew.Installed" = "yüklendi";
+"WhatsNew.Loading" = "Sürüm notları alınıyor...";
+"WhatsNew.Unavailable" = "Sürüm notları alınamadı. Notlar GitHub üzerinde bulunur ve bunlara erişmek için bir bağlantı gerekir; bu nedenle sorun genellikle uygulama kaynaklı değil, ağ bağlantısının olmamasından kaynaklanır.";
+"WhatsNew.OpenReleases" = "Sürümleri GitHub'da aç";
+"WhatsNew.Retry" = "Yeniden dene";
+"WhatsNew.OpenOnGitHub" = "GitHub'da oku";
+"Settings.ShowWhatsNew" = "Güncellemeden sonra yenilikleri göster";
+"Settings.ShowWhatsNewNote" = "Yeni yüklenen bir sürüm ilk kez çalıştığında sürüm notlarını bir kez açar. Sıfır kurulumlarda kıyaslanacak yeni bir şey olmadığı için ve aynı yapı için asla ikinci kez açılmaz.";
+
+/* RDP: scancode typing */
+"Settings.ScancodeTyping" = "Tuslari konum olarak gonder (RDP)";
+"Settings.ScancodeTypingNote" = "Ham klavye girdisi okuyan konsol programlari — powershell.exe dahil — tuslar karakter olarak geldiginde hicbir sey almaz; cmd.exe calisirken orada yazmanin islememesinin nedeni budur. Konum gondermek bunu duzeltir ve Mac klavye duzeni sunucuya bildirilir ki konumlar dogru okunsun. Bir oturum yanlis karakterler yazmaya baslarsa kapatin; bu, sunucunun duzeni eslestiremedigi anlamina gelir.";
+
+/* Files copied in a remote session and pasted in the Finder */
+"RemoteFiles.Copying" = "“%@” uzak bilgisayardan kopyalanıyor";
+"RemoteFiles.Progress" = "%1$@ / %2$@ · %3$@/sn · yaklaşık %4$@ kaldı";
+"RemoteFiles.ProgressShort" = "%1$@ / %2$@";
+"RemoteFiles.Cancel" = "İptal";
+"RemoteFiles.Close" = "Kapat";
+"RemoteFiles.Failed" = "“%@” uzak bilgisayardan kopyalanamadı";
+"RemoteFiles.Error.Refused" = "Windows dosyayı vermedi. Genellikle başka bir program dosyayı açık tutuyordur — örneğin kullanımdaki bir veritabanı — ya da bu arada orada başka bir şey kopyalanmıştır.";
+"RemoteFiles.Error.SessionGone" = "Dosyanın kopyalandığı oturum kapalı.";
+"RemoteFiles.Error.Timeout" = "Uzak bilgisayar yanıt vermeyi bıraktı.";
+"RemoteFiles.Error.IO" = "Dosya bu Mac'e yazılamadı.";
+"Keyboard.Closest" = "Klavye: “%@” düzeninin Windows'ta tam karşılığı yok; yazılanlar en yakın düzende karakter karakter eşleştiriliyor — onda olmayan birkaç karakter düz karakter olarak gönderiliyor.";
+"Keyboard.Unknown" = "Klavye: “%@” tanınmadı, bu yüzden yazılanlar karakter olarak gönderiliyor — PowerShell gibi konsol programları bunları yok sayar. ABC veya U.S. her yerde çalışır.";
+"Settings.OptionSendsAlt" = "Option tuşu Alt gönderir (RDP)";
+"Settings.OptionSendsAltNote" = "Mac düzeninin Option ile yazdığı @ veya [ gibi karakterler her zaman o karakter olarak ulaşır. Option'ın Windows'a hiç Alt olarak ulaşmasını istemiyorsanız bunu kapatın.";
+"Settings.CommandAsCtrl" = "Command, Ctrl gibi davranır (RDP)";
+"Settings.CommandAsCtrl.Both" = "Her iki Command tuşu";
+"Settings.CommandAsCtrl.Left" = "Yalnızca sol Command";
+"Settings.CommandAsCtrl.Right" = "Yalnızca sağ Command";
+"Settings.CommandAsCtrlNote" = "⌘C, ⌘V ve benzerleri Windows'a Ctrl+C ve Ctrl+V olarak ulaşır. Yalnızca biri seçildiğinde diğer Command tuşu Mac'te kalır ve oturumda hiçbir şey yazmaz. Ctrl+Option+Delete, Ctrl+Alt+Del gönderir.";
+"Editor.Gateway" = "Uzak Masaüstü Ağ Geçidi";
+"Editor.Field.GatewayUsage" = "Kullanım";
+"Editor.Gateway.Never" = "Asla";
+"Editor.Gateway.Always" = "Her zaman";
+"Editor.Gateway.Detect" = "Algıla";
+"Editor.Field.GatewayHost" = "Ağ geçidi";
+"Editor.Field.GatewayCredentials" = "Oturum açma";
+"Editor.Gateway.SameCredentials" = "Bağlantıyla aynı";
+"Editor.Gateway.SeparateCredentials" = "Ayrı";
+"Editor.GatewayHint" = "Sunucu adı bir port içerebilir (gateway.example.com:8443); yoksa 443 kullanılır. Bir klasördeki tüm bağlantıları aynı ağ geçidinden geçirmek için onu klasörde ayarlayın ve bağlantıların devralmasına izin verin.";
+"Gateway.MessageTitle" = "Uzak Masaüstü Ağ Geçidinden ileti — %@";
+"Gateway.Accept" = "Kabul et";
+"Gateway.Decline" = "Reddet";
+"Gateway.OK" = "Tamam";
+"Menu.ImportRDP" = "RDP dosyalarını içe aktar…";
+"Import.RDPPrompt" = "İçe aktarılacak .rdp dosyalarını seçin";
+"Import.RDPDoneTitle" = "RDP içe aktarma tamamlandı";
+"Import.RDPDoneBodyFolder" = "%2$d dosyadan %1$d tanesi “%3$@” içine aktarıldı.";
+"Import.RDPDoneBodyRoot" = "%2$d dosyadan %1$d tanesi ağacın en üst düzeyine aktarıldı.";
+"Import.RDPPasswordNote" = "Kayıtlı parolalar aktarılmaz: bir .rdp dosyası bunları, kaydeden Windows hesabı için şifreli tutar.";
+"Import.RDPFailedNote" = "İçe aktarılmayanlar:";
+"Import.RDPUnreadable" = "%@ — okunamadı";
+"Import.RDPNoAddress" = "%@ — bağlanılacak bilgisayar yok";
+"RDPOpen.Title" = "%@ bilgisayarına bağlan";
+"RDPOpen.FromFile" = "“%@” dosyasından.";
+"RDPOpen.FromLink" = "Bir rdp:// bağlantısından.";
+"RDPOpen.NotSaved" = "Bağlantı yapılandırmanıza eklenmez. Dosya › RDP dosyalarını içe aktar onu saklar.";
+"RDPOpen.Connect" = "Bağlan";
+"RDPOpen.FailedTitle" = "Bu bağlantı açılamıyor";
+"RDPOpen.Unreadable" = "“%@” okunamadı.";
+"RDPOpen.NoAddress" = "“%@” hangi bilgisayara bağlanılacağını belirtmiyor.";
+"Menu.HideTabBars" = "Sekme çubuklarını gizle";
+"Menu.ShowTabBars" = "Sekme çubuklarını göster";
+"Menu.NextTab" = "Sonraki sekmeyi göster";
+"Menu.PreviousTab" = "Önceki sekmeyi göster";
+"Settings.CommandWClosesTab" = "⌘W sekmeyi kapatır";
+"Settings.CommandWClosesTabNote" = "Kapalı: bir RDP oturumunda ⌘W Windows'a Ctrl+W olarak ulaşır; sekme kendi düğmesinden veya Dosya menüsünden kapatılır.";
+"Settings.FullScreenMenuBar" = "Tam ekranda menü çubuğu";
+"Settings.FullScreenMenuBar.System" = "macOS'un gösterdiği gibi";
+"Settings.FullScreenMenuBar.Delayed" = "Üst kenarda 3 saniye sonra";
+"Settings.FullScreenMenuBar.Immersive" = "Asla (⌃⌘F tam ekrandan çıkar)";
+"Settings.FullScreenMenuBarNote" = "Tam ekranda kenar çubuğu, araç çubuğu ve sekme çubukları oturuma yer açar; ⇧⌘] ve ⇧⌘[ sekmeler arasında geçer, ⌥⌘T sekme çubuklarını geri getirir. Menü çubuğunu geri tutmak, uzak masaüstünün üst kenarına onun inmesine yol açmadan ulaşmayı sağlar.";
+"RemoteFiles.Disabled.Title" = "GhostSocket'nin Finder'a dosya yapıştırmasına izin verin";
+"RemoteFiles.Disabled.Body" = "Bir Windows oturumunda kopyalanan dosyalar Finder'a bir dosya sağlayıcı aracılığıyla ulaşır; macOS siz izin verene kadar onu kapalı tutar: Sistem Ayarları › Genel › Giriş Öğeleri ve Uzantılar › Dosya Sağlayıcılar › GhostSocket. Açıldıktan sonra dosyaları Windows'ta yeniden kopyalayıp Finder'a yapıştırın.";
+"RemoteFiles.Disabled.Open" = "Sistem Ayarları'nı aç";
+"RemoteFiles.Disabled.Later" = "Daha sonra";
+"Editor.Display" = "Görüntü";
+"Editor.Field.Resolution" = "Çözünürlük";
+"Editor.Resolution.FitToWindow" = "Pencereye sığdır";
+"Editor.Resolution.SmartSize" = "Akıllı boyut";
+"Editor.Resolution.Fullscreen" = "Tam ekran";
+"Editor.Field.AutomaticResize" = "Pencere yeniden boyutlandırıldığında onu izle";
+"Editor.ResolutionHint" = "Pencereye sığdır: masaüstü sekmenin boyutunu alır. Akıllı boyut: bağlanırken sekmenin boyutu, sonra ölçeklenir. Tam ekran: ekranın çözünürlüğü, sekmede ölçeklenir ve tam ekranda 1:1 olur. Sabit bir boyut sekmeye ölçeklenir.";
+"Settings.OptimizeForRetina" = "RDP'yi Retina için optimize et";
+"Settings.OptimizeForRetinaNote" = "Açık: uzak masaüstü Retina ekranın her pikselini alır ve Windows arayüzünü buna göre ölçekler. Kapalı: nokta boyutunda çalışır — gönderilecek piksellerin dörtte biri, her şey daha büyük çizilir. Daha sonra açılan oturumlara uygulanır.";
+"Settings.Interpolation" = "Ölçeklenmiş RDP görüntüsü";
+"Settings.Interpolation.Automatic" = "Otomatik";
+"Settings.Interpolation.Smooth" = "Yumuşak";
+"Settings.Interpolation.Sharp" = "Keskin pikseller";
+"Settings.InterpolationNote" = "Yalnızca masaüstü geldiğinden farklı bir boyutta çizildiğinde önemlidir — akıllı boyut, sabit çözünürlük veya Retina optimizasyonu kapalıyken.";
+"RDP.Disconnected" = "Bağlantı kesildi.";
+"RDP.Reconnecting" = "%@ bağlantısı koptu — yeniden bağlanılıyor…";
+"RDP.ReconnectingAttempt" = "%@ bilgisayarına yeniden bağlanılıyor — %d/%d. deneme…";
+"RDP.Reason.ByAdmin" = "Oturum sunucu tarafından, bir yönetici veya yönetim aracı tarafından sonlandırıldı.";
+"RDP.Reason.LoggedOffByAdmin" = "Windows oturumunuz sunucu tarafından, bir yönetici veya yönetim aracı tarafından kapatıldı.";
+"RDP.Reason.IdleTimeout" = "Sunucu, ilkesinin izin verdiği süre boyunca boşta kalan oturumu sonlandırdı.";
+"RDP.Reason.LogonTimeout" = "Sunucu oturum açmanın bitmesini beklemekten vazgeçti.";
+"RDP.Reason.TakenOver" = "Bu Windows oturumuna başka biri bağlandı, oturum ona geçti.";
+"RDP.Reason.Denied" = "Sunucu bağlantıyı reddetti.";
+"RDP.Reason.NoRights" = "Bu hesabın o bilgisayarda Uzak Masaüstü ile oturum açmasına izin verilmiyor.";
+"RDP.Reason.FreshCredentials" = "Sunucu kayıtlı kimlik bilgileri yerine parolanın yeniden yazılmasını istiyor.";
+"RDP.Reason.DisconnectedInside" = "Oturumun bağlantısı Windows içinden kesildi. Orada çalışmaya devam ediyor — devam etmek için yeniden bağlanın.";
+"RDP.Reason.SignedOut" = "Windows oturumunu kapattınız.";
+"RDP.Reason.BadCredentials" = "Oturum açılamadı: kullanıcı adı veya parola kabul edilmedi.";
+"RDP.Reason.PasswordExpired" = "Parolanın süresi doldu; oturum açmadan önce değiştirilmesi gerekiyor.";
+"RDP.Reason.AccountBlocked" = "Hesap devre dışı, kilitli veya kısıtlı.";
+"RDP.Reason.HostNotFound" = "Bu sunucu adı bulunamadı.";
+"RDP.Reason.Unreachable" = "Bilgisayar Uzak Masaüstü portunda yanıt vermedi — kapalı ya da bir güvenlik duvarı engelliyor.";
+"RDP.Reason.TLS" = "Bilgisayarla güvenli bağlantı kurulamadı.";
+"RDP.Reason.Closed" = "Sunucu oturumu kapattı.";
+"Context.ConnectionInfo" = "Bağlantı bilgisi…";
+"Info.Title" = "Bağlantı bilgisi — %@";
+"Info.Copy" = "Kopyala";
+"Info.Computer" = "Bilgisayar";
+"Info.State" = "Durum";
+"Info.NotConnected" = "Bağlı değil";
+"Info.Gateway" = "Ağ geçidi";
+"Info.Desktop" = "Masaüstü";
+"Info.Graphics" = "Grafik";
+"Info.GraphicsPipeline" = "Grafik ardışık düzeni (H.264 / RemoteFX)";
+"Info.GraphicsLegacy" = "Klasik bitmap güncellemeleri";
+"Info.Keyboard" = "Klavye";
+"Info.KeyboardCharacters" = "Düzen bildirilmedi — yazılanlar karakter olarak gidiyor";
+"Info.RoundTrip" = "Gidiş-dönüş";
+"Info.RoundTripValue" = "%d ms (en düşük %d ms)";
+"Info.Bandwidth" = "Bant genişliği";
+"Info.NotReported" = "Sunucu henüz bildirmedi";
+"Info.Received" = "Alınan";
+"Info.Sent" = "Gönderilen";
+"Info.Frames" = "Kareler";
+"Info.FramesValue" = "saniyede %.0f";
+"Info.ConnectedFor" = "Bağlantı süresi";
+"Preview.Nothing" = "Henüz gösterilecek bir şey yok";
+"Error.FileLocked" = "Bu dosya bütünüyle şifrelenmiş. Açmak için ana parolasını girin.";
+"Error.ExternalAppNone" = "Bu harici uygulama bağlantısı bir araç belirtmiyor. Bağlantının ayarlarında bir araç seçin (Bağlantı › Harici uygulama).";
+"Error.ExternalAppMissing" = "“%@” adında bir harici araç yok. Ayarlar › Harici araçlar'da bu adla bir tane ekleyin ya da bağlantının ayarlarında başka birini seçin.";
+"Editor.Field.ExternalApp" = "Harici uygulama";
+"Editor.ExternalAppNone" = "Yok";
+"Editor.ExternalAppHint" = "O harici aracı (Ayarlar › Harici araçlar) bağlantının sunucu, kullanıcı, port ve parolasıyla bir terminal sekmesinde çalıştırır. Ad mRemoteNG'deki gibi eşleştirilir; Windows'tan gelen bir dosya, burada aynı adlı bir araç olduğunda çalışır.";
+"Settings.TabHoverPreview" = "İşaretçi bir sekmede durduğunda canlı önizleme";
+"Settings.TabHoverPreviewNote" = "İşaretçi kısa bir süre üzerinde durduğunda ekranda olmayan bir sekmenin küçük canlı görüntüsünü gösterir. Klavyeyi veya tıklamayı asla almaz.";
+
+// Terminal context menu
+"Terminal.Context.Copy" = "Kopyala";
+"Terminal.Context.Paste" = "Yapıştır";
+"Terminal.Context.CopyAll" = "Tümünü Kopyala";
+"Terminal.Context.ClearScrollback" = "Kaydırma Geçmişini Temizle";
+"Terminal.Context.ClearScreen" = "Ekranı Temizle";
+"Terminal.Context.ClearAll" = "Tümünü Temizle";
+
+// Direct clipboard file transfer policy
+"DirectTransfer.Blocked.Title" = "Doğrudan pano dosya aktarımı engellendi";
+"DirectTransfer.Blocked.Body" = "%@\n\nDoğrudan pano aktarım sınırları:\n• Dosya başına en fazla boyut: %@\n• En fazla dosya sayısı: %d\n• Toplam kuyruk sınırı: %@\n• Yalnızca normal dosyalar (klasör veya sembolik bağlantı yok)\n\n%@";
+"DirectTransfer.Blocked.SharedActive" = "Panodan doğrudan kopyalamak yerine dosyaları Windows oturumunda \\\\tsclient\\ altında bulunan yönlendirilmiş paylaşılan klasör (%@) üzerinden aktarın.";
+"DirectTransfer.Blocked.SharedInactive" = "Panodan doğrudan kopyalamak yerine yönlendirilmiş bir paylaşılan klasör kullanın: Ayarlar › Paylaşılan klasör bölümünden seçin ve bu bağlantının özelliklerinde sürücü yönlendirmeyi etkinleştirin.";
+"DirectTransfer.Blocked.OK" = "Tamam";
+
+// Session termination diagnostics
+"Termination.SSH.ExitCodeDetail" = "SSH işlemi %d koduyla sonlandı.";
+"Termination.SSH.Normal.Title" = "SSH oturumu sona erdi";
+"Termination.SSH.Normal.Body" = "Uzak kabuk normal şekilde kapandı.";
+"Termination.SSH.AuthFailed.Title" = "SSH kimlik doğrulaması başarısız";
+"Termination.SSH.AuthFailed.Body" = "SSH sunucusu kullanıcı adını, parolayı veya SSH anahtarını reddetti.";
+"Termination.SSH.TooManyAuth.Body" = "SSH sunucusu çok fazla denemeden sonra kimlik bilgilerini veya anahtarları reddetti.";
+"Termination.SSH.HostNotFound.Title" = "SSH ana bilgisayarı bulunamadı";
+"Termination.SSH.HostNotFound.Body" = "SSH ana bilgisayar adı çözümlenemedi. DNS ve VPN bağlantısını kontrol edin.";
+"Termination.SSH.ConnectionRefused.Title" = "SSH bağlantısı reddedildi";
+"Termination.SSH.ConnectionRefused.Body" = "Ana bilgisayar yanıt veriyor ancak SSH hizmeti bağlantıyı reddetti.";
+"Termination.SSH.Timeout.Title" = "SSH bağlantısı zaman aşımına uğradı";
+"Termination.SSH.Timeout.Body" = "SSH sunucusu zamanında yanıt vermedi.";
+"Termination.SSH.NetworkUnreachable.Title" = "SSH ağına ulaşılamıyor";
+"Termination.SSH.NetworkUnreachable.Body" = "SSH sunucusuna ağ rotası yok.";
+"Termination.SSH.HostKeyChanged.Title" = "SSH ana bilgisayar anahtarı değişti";
+"Termination.SSH.HostKeyChanged.Body" = "Sunucu anahtarı kayıtlı anahtardan farklı. Bağlantı güvenlik nedeniyle engellendi.";
+"Termination.SSH.HostKeyFailed.Title" = "SSH anahtar doğrulaması başarısız";
+"Termination.SSH.HostKeyFailed.Body" = "SSH sunucusunun kimliği doğrulanamadı.";
+"Termination.SSH.NoAuthMethods.Title" = "Ortak SSH kimlik doğrulama yöntemi yok";
+"Termination.SSH.NoAuthMethods.Body" = "Sunucu istemcideki hiçbir kimlik doğrulama yöntemini kabul etmiyor.";
+"Termination.SSH.ConnectionReset.Title" = "SSH bağlantısı sıfırlandı";
+"Termination.SSH.ConnectionReset.Body" = "SSH bağlantısı uzak sunucu veya ağ tarafından sıfırlandı.";
+"Termination.SSH.BrokenPipe.Title" = "SSH bağlantısı kesildi";
+"Termination.SSH.BrokenPipe.Body" = "Etkin SSH bağlantısı beklenmedik şekilde kesildi.";
+"Termination.SSH.RemoteClosed.Title" = "SSH oturumu sunucu tarafından kapatıldı";
+"Termination.SSH.RemoteClosed.Body" = "Uzak SSH sunucusu oturumu kapattı.";
+"Termination.SSH.Unknown.Title" = "SSH oturum hatası";
+"Termination.SSH.Unknown.Body" = "SSH istemcisi tanınmayan bir hatayla sonlandı.";
+"Termination.RDP.HostNotFound.Title" = "RDP ana bilgisayarı bulunamadı";
+"Termination.RDP.TransportFailed.Title" = "RDP bağlantısı kesildi";
+"Termination.RDP.ErrorCodeDetail" = "FreeRDP hata kodu: %@";
+"Termination.RDP.UnexpectedEnd.Title" = "RDP oturumu beklenmedik şekilde sona erdi";
+"Termination.RDP.UnexpectedEnd.Body" = "Uzak Masaüstü oturumu beklenmedik şekilde kesildi.";
+"Termination.RDP.ConnectFailed.Title" = "RDP üzerinden bağlanılamadı";
+"Termination.RDP.ConnectFailed.Body" = "Uzak Masaüstü bağlantısı kurulamadı.";
+"Termination.RDP.Disconnected.Title" = "RDP oturumu kesildi";
+"Termination.RDP.LoggedOff.Title" = "RDP oturumu kapatıldı";
+"Termination.RDP.IdleTimeout.Title" = "RDP boşta kalma süresi doldu";
+"Termination.RDP.LogonTimeout.Title" = "RDP oturum açma zaman aşımı";
+"Termination.RDP.TakenOver.Title" = "RDP oturumu devralındı";
+
+"Info.Certificate" = "Certificate";
+"Info.CertIssuer" = "Issuer";
+"Info.CertFingerprint" = "SHA-256 fingerprint";
+"Info.CertTrustedCA" = "trusted CA";
+"Info.CertAcceptedTOFU" = "accepted / TOFU";

@@ -1,0 +1,1479 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * GhostSocket — Copyright (c) 2026 Razvan Cremenescu
+ * See LICENSE for full text.
+ */
+
+#include "RDPCore.h"
+// WinPR wtypes.h first so TRUE/FALSE are defined unambiguously without CoreFoundation.
+#include <winpr/wtypes.h>
+
+#include <freerdp/freerdp.h>
+#include <freerdp/crypto/certificate.h>
+#include <freerdp/client.h>
+#include <freerdp/client/disp.h>
+#include <freerdp/channels/disp.h>
+#include <freerdp/client/cliprdr.h>
+#include <freerdp/channels/cliprdr.h>
+#include <freerdp/client/client_cliprdr_file.h>
+#include <freerdp/utils/cliprdr_utils.h>
+#include <winpr/clipboard.h>
+#include <winpr/shell.h>
+#include <winpr/file.h>
+#include <freerdp/client/cmdline.h>   // freerdp_client_add_device_channel
+#include <freerdp/gdi/gdi.h>
+#include <freerdp/gdi/gfx.h>
+#include <freerdp/channels/rdpgfx.h>
+#include <freerdp/client/rdpgfx.h>
+#include <freerdp/codec/color.h>
+#include <freerdp/graphics.h>
+#include <freerdp/input.h>
+#include <freerdp/event.h>
+#include <winpr/synch.h>
+#include <winpr/error.h>
+#include <winpr/wlog.h>
+
+
+#include <openssl/provider.h>
+#include <openssl/x509.h>
+#include <winpr/thread.h>
+#include <winpr/winsock.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>                    // isalnum (share name sanitising)
+#include <limits.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+
+static UINT32 deviceScaleFor(int scalePercent) {
+    if (scalePercent >= 180) return 180;
+    if (scalePercent >= 140) return 140;
+    return 100;
+}
+
+void rdpcore_init_crypto(const char *modules_dir) {
+    static int done = 0;
+    if (done) return;
+    done = 1;
+    // OpenSSL 3 moved MD4 into the "legacy" provider — a separate loadable
+    // module (legacy.dylib) that is neither built into libcrypto nor activated
+    // by default. NLA/CredSSP against a standalone (workgroup) Windows host —
+    // e.g. an EC2 Windows instance with no AD/Kerberos — authenticates with
+    // NTLM, which computes the NT hash with MD4. Without the legacy provider
+    // WinPR logs "Failed to initialize digest md4", the security context comes
+    // back SEC_E_NO_CREDENTIALS, and the whole connection is reported as the
+    // misleading ERRCONNECT_CONNECT_TRANSPORT_FAILED.
+    //
+    // In the packaged .app legacy.dylib is bundled under Contents/Frameworks;
+    // modules_dir points there so OpenSSL can find it (its compiled-in default
+    // path is the build machine's Homebrew dir, absent on the user's Mac). For
+    // dev builds modules_dir is NULL and OpenSSL keeps its built-in search path.
+    // Activating any provider suppresses the implicit default, so load both —
+    // TLS still needs SHA-2 etc. from the default provider.
+    if (modules_dir && modules_dir[0]) {
+        OSSL_PROVIDER_set_default_search_path(NULL, modules_dir);
+    }
+    OSSL_PROVIDER_load(NULL, "legacy");
+    OSSL_PROVIDER_load(NULL, "default");
+}
+
+void rdpcore_set_diagnostic_logging(int enabled, const char *dir) {
+    wLog *root = WLog_GetRoot();
+    if (!root) return;
+    if (enabled && dir && dir[0]) {
+        mkdir(dir, 0700);
+        chmod(dir, 0700);
+
+        char logPath[PATH_MAX];
+        snprintf(logPath, sizeof(logPath), "%s/GhostSocket.log", dir);
+        int fd = open(logPath, O_CREAT | O_APPEND | O_WRONLY, 0600);
+        if (fd >= 0) {
+            fchmod(fd, 0600);
+            close(fd);
+        }
+
+        WLog_SetLogAppenderType(root, WLOG_APPENDER_FILE);
+        wLogAppender *appender = WLog_GetLogAppender(root);
+        if (appender) {
+            WLog_ConfigureAppender(appender, "outputfilename", (void *)"GhostSocket.log");
+            WLog_ConfigureAppender(appender, "outputfilepath", (void *)(uintptr_t)dir);
+        }
+        WLog_OpenAppender(root);
+        chmod(logPath, 0600);
+        WLog_SetLogLevel(root, WLOG_DEBUG);
+    } else {
+        WLog_SetLogLevel(root, WLOG_ERROR);
+    }
+}
+
+
+
+// Custom context: must start with rdpClientContext (FreeRDP client pattern).
+typedef struct {
+    rdpClientContext common;
+    RDPCore *core;
+} mrngContext;
+
+struct RDPCore {
+    rdpContext *context; // created by freerdp_client_context_new
+    HANDLE thread;
+    volatile int stopRequested;
+    int started;
+
+    char *host, *user, *domain, *pass;
+    int port, width, height, scalePercent;
+    // Windows keyboard layout id (KLID) announced to the server, 0 = say nothing.
+    // Only meaningful when the client sends scancodes: the server resolves a physical
+    // key position through *its* layout, so it has to be told which one we mean.
+    uint32_t keyboardLayout;
+
+    // disp/cliprdr are assigned on the RDP thread (channel connect) but read from
+    // the main thread (rdpcore_resize, clipboard senders); chanLock guards them so
+    // a disconnect racing a main-thread call can't dereference a torn-down context.
+    CRITICAL_SECTION chanLock;
+    DispClientContext *disp;
+    CliprdrClientContext *cliprdr;
+    UINT32 pendingClipboardFormat; // format of the request currently awaiting a reply
+    UINT32 clipboardWantedFormat;  // latest format the remote offered
+    int clipboardRequestInFlight;  // a ClientFormatDataRequest is outstanding
+    int clipboardReady;            // Monitor Ready seen: safe to announce formats
+    // File clipboard, Mac -> remote. `clip` is winpr's clipboard, used purely as a
+    // converter: given a text/uri-list it walks the files and folders and produces the
+    // FILEDESCRIPTORW array the remote expects. `fileCtx` is FreeRDP's own file-clipboard
+    // helper (the one xfreerdp uses); once handed the same list it answers the remote's
+    // FileContentsRequests itself, reading the local files on demand. fileFormatId is the
+    // id under which "FileGroupDescriptorW" is registered — sent in our format list, and
+    // what the remote asks for when it pastes.
+    wClipboard *clip;
+    CliprdrFileContext *fileCtx;
+    UINT32 fileFormatId;
+    // File clipboard, remote -> Mac: the id the SERVER gave "FileGroupDescriptorW" in its
+    // latest format list (0 = the remote clipboard holds no files). Server ids are its own,
+    // so this is learned from every list rather than assumed.
+    UINT32 remoteFileFormatId;
+    // Clipboard data locking (MS-RDPECLIP 2.2.4.6). A file list is only good while the remote
+    // clipboard still holds it: copy anything — on the remote, or on the Mac, which this
+    // client then announces to the remote — and every later contents request is refused.
+    // A lock asks the server to keep that clipboard's data regardless. Taken when files are
+    // copied, released by the app when it stops offering them. Only when both sides said so.
+    bool canLockClipData;
+    UINT32 nextClipDataId;
+    UINT32 remoteClipDataId;   // the lock covering the latest remote file list, 0 = none
+    int gfxNegotiated;             // this session advertised the graphics pipeline
+    int reconnectAttempt;          // tries so far in the current automatic reconnect
+    const void *lastPointer;       // last shape handed up, to skip repeats
+    int authLevel;
+    bool certVerifiedViaCallback;
+    char certSubject[256];
+    char certIssuer[256];
+    char certFingerprint[128];                 // 0 = NoAuth (TOFU), 1 = WarnOnAuthFailure, 2 = AuthRequired
+
+    RDPCoreCallbacks cb;
+    void *ctx;
+};
+
+static RDPCore *coreFromContext(rdpContext *context) {
+    return ((mrngContext *)context)->core;
+}
+
+// cliprdr_file_context_init parks its own context in cliprdr->custom; ours is the one
+// it was created with, one hop behind.
+static RDPCore *coreFromCliprdr(CliprdrClientContext *cliprdr) {
+    return (RDPCore *)cliprdr_file_context_get_context((CliprdrFileContext *)cliprdr->custom);
+}
+
+static void notifyDisconnected(RDPCore *core, const char *err, const char *reasonKey) {
+    if (core->cb.onDisconnected) core->cb.onDisconnected(core->ctx, err, reasonKey);
+}
+
+// Why a session ended, as a key the app has a sentence for. Codes without one fall back to
+// FreeRDP's own name for them, which at least can be searched for.
+static const char *mrng_reason_key(UINT32 err) {
+    switch (err) {
+    case FREERDP_ERROR_RPC_INITIATED_DISCONNECT: return "RDP.Reason.ByAdmin";
+    case FREERDP_ERROR_RPC_INITIATED_LOGOFF: return "RDP.Reason.LoggedOffByAdmin";
+    case FREERDP_ERROR_IDLE_TIMEOUT: return "RDP.Reason.IdleTimeout";
+    case FREERDP_ERROR_LOGON_TIMEOUT: return "RDP.Reason.LogonTimeout";
+    case FREERDP_ERROR_DISCONNECTED_BY_OTHER_CONNECTION: return "RDP.Reason.TakenOver";
+    case FREERDP_ERROR_SERVER_DENIED_CONNECTION: return "RDP.Reason.Denied";
+    case FREERDP_ERROR_SERVER_INSUFFICIENT_PRIVILEGES: return "RDP.Reason.NoRights";
+    case FREERDP_ERROR_SERVER_FRESH_CREDENTIALS_REQUIRED: return "RDP.Reason.FreshCredentials";
+    case FREERDP_ERROR_RPC_INITIATED_DISCONNECT_BY_USER: return "RDP.Reason.DisconnectedInside";
+    case FREERDP_ERROR_LOGOFF_BY_USER: return "RDP.Reason.SignedOut";
+    case FREERDP_ERROR_AUTHENTICATION_FAILED:
+    case FREERDP_ERROR_CONNECT_LOGON_FAILURE:
+    case FREERDP_ERROR_CONNECT_WRONG_PASSWORD: return "RDP.Reason.BadCredentials";
+    case FREERDP_ERROR_CONNECT_PASSWORD_EXPIRED:
+    case FREERDP_ERROR_CONNECT_PASSWORD_MUST_CHANGE: return "RDP.Reason.PasswordExpired";
+    case FREERDP_ERROR_CONNECT_ACCOUNT_DISABLED:
+    case FREERDP_ERROR_CONNECT_ACCOUNT_RESTRICTION:
+    case FREERDP_ERROR_CONNECT_ACCOUNT_LOCKED_OUT: return "RDP.Reason.AccountBlocked";
+    case FREERDP_ERROR_DNS_NAME_NOT_FOUND: return "RDP.Reason.HostNotFound";
+    // Despite the name, a connect "failure" is the TCP connect timing out on every address.
+    case FREERDP_ERROR_CONNECT_FAILED:
+    case FREERDP_ERROR_CONNECT_TRANSPORT_FAILED: return "RDP.Reason.Unreachable";
+    case FREERDP_ERROR_TLS_CONNECT_FAILED: return "RDP.Reason.TLS";
+    default: return NULL;
+    }
+}
+
+// Between reconnect attempts: tell the app which one is next, and stop when the tab closes.
+static SSIZE_T mrng_retry_dialog(freerdp *instance, const char *what, size_t current, void *userarg) {
+    (void)what; (void)userarg;
+    RDPCore *core = coreFromContext(instance->context);
+    if (!core || core->stopRequested) return -1;
+    (void)current; // counted here: FreeRDP versions disagree on whether it starts at 0 or 1
+    core->reconnectAttempt++;
+    if (core->cb.onReconnecting) core->cb.onReconnecting(core->ctx, core->reconnectAttempt);
+    return 2000; // ms before this attempt
+}
+
+static BOOL mrng_window_events(freerdp *instance) {
+    RDPCore *core = coreFromContext(instance->context);
+    return core && !core->stopRequested;
+}
+
+// MARK: - Update / graphics
+
+static BOOL mrng_begin_paint(rdpContext *context) { (void)context; return TRUE; }
+
+static BOOL mrng_end_paint(rdpContext *context) {
+    rdpGdi *gdi = context->gdi;
+    if (!gdi || !gdi->primary_buffer) return TRUE;
+    RDPCore *core = coreFromContext(context);
+    if (core->cb.onImage)
+        core->cb.onImage(core->ctx, gdi->primary_buffer, (int)gdi->width, (int)gdi->height, (int)gdi->stride);
+    return TRUE;
+}
+
+static BOOL mrng_desktop_resize(rdpContext *context) {
+    rdpSettings *s = context->settings;
+    UINT32 w = freerdp_settings_get_uint32(s, FreeRDP_DesktopWidth);
+    UINT32 h = freerdp_settings_get_uint32(s, FreeRDP_DesktopHeight);
+    if (!gdi_resize(context->gdi, w, h)) return FALSE;
+    RDPCore *core = coreFromContext(context);
+    if (core->cb.onConnected) core->cb.onConnected(core->ctx, (int)w, (int)h);
+    return TRUE;
+}
+
+// MARK: - Channels (disp for live resize)
+
+// MARK: - Clipboard (cliprdr)
+
+// Monitor Ready is the point where the clipboard handshake actually opens. Per
+// MS-RDPECLIP the client answers with its OWN capabilities and then a format list;
+// skipping the capabilities leaves the server without our long-format-name support
+// and it then never announces its own clipboard (nothing can be copied from Windows).
+// Announcing before this arrives is a protocol violation, so this is also what flips
+// clipboardReady on for rdpcore_clipboard_announce().
+static UINT mrng_cliprdr_monitor_ready(CliprdrClientContext *cliprdr, const CLIPRDR_MONITOR_READY *e) {
+    (void)e;
+    RDPCore *core = coreFromCliprdr(cliprdr);
+
+    CLIPRDR_GENERAL_CAPABILITY_SET general = {0};
+    general.capabilitySetType = CB_CAPSTYPE_GENERAL;
+    general.capabilitySetLength = CB_CAPSTYPE_GENERAL_LEN;
+    general.version = CB_CAPS_VERSION_2;
+    // Long format names, plus file streaming when the server offered it in its own
+    // capabilities (current_flags answers 0 otherwise, so we never claim what the
+    // other side cannot use). FileGroupDescriptorW is a named format, which is why
+    // long names were needed in the first place.
+    general.generalFlags = CB_USE_LONG_FORMAT_NAMES | cliprdr_file_context_current_flags(core->fileCtx);
+    // Locking, when the server offers it. The helper already answers the server's locks for
+    // files going the other way, so announcing it changes nothing on that side.
+    core->canLockClipData = (cliprdr_file_context_remote_get_flags(core->fileCtx) & CB_CAN_LOCK_CLIPDATA) != 0;
+    if (core->canLockClipData) general.generalFlags |= CB_CAN_LOCK_CLIPDATA;
+    CLIPRDR_CAPABILITIES caps = {0};
+    caps.cCapabilitiesSets = 1;
+    caps.capabilitySets = (CLIPRDR_CAPABILITY_SET *)&general;
+    UINT rc = cliprdr->ClientCapabilities(cliprdr, &caps);
+    if (rc != CHANNEL_RC_OK) return rc;
+
+    CLIPRDR_FORMAT_LIST list = {0};
+    rc = cliprdr->ClientFormatList(cliprdr, &list);
+
+    // The pasteboard poll retries until this is set, so whatever is already on the
+    // local clipboard gets offered as soon as the channel is legitimately open.
+    EnterCriticalSection(&core->chanLock);
+    core->clipboardReady = 1;
+    LeaveCriticalSection(&core->chanLock);
+    return rc;
+}
+
+// The server's capabilities arrive before Monitor Ready. The file helper keeps the
+// remote's flags: they decide whether files can be offered at all, and how the file
+// list is serialised (huge-file support changes the layout).
+static UINT mrng_cliprdr_server_capabilities(CliprdrClientContext *cliprdr, const CLIPRDR_CAPABILITIES *caps) {
+    RDPCore *core = coreFromCliprdr(cliprdr);
+    cliprdr_file_context_remote_set_flags(core->fileCtx, 0);
+    const BYTE *p = (const BYTE *)caps->capabilitySets;
+    for (UINT32 i = 0; i < caps->cCapabilitiesSets; i++) {
+        const CLIPRDR_CAPABILITY_SET *set = (const CLIPRDR_CAPABILITY_SET *)p;
+        if (set->capabilitySetType == CB_CAPSTYPE_GENERAL) {
+            const CLIPRDR_GENERAL_CAPABILITY_SET *g = (const CLIPRDR_GENERAL_CAPABILITY_SET *)set;
+            cliprdr_file_context_remote_set_flags(core->fileCtx, g->generalFlags);
+        }
+        p += set->capabilitySetLength;
+    }
+    return CHANNEL_RC_OK;
+}
+
+// Issue a single data request and mark it in flight. pendingClipboardFormat then
+// always matches the one response we're waiting for.
+static void mrng_cliprdr_issue_request(CliprdrClientContext *cliprdr, RDPCore *core, UINT32 fmt) {
+    core->clipboardRequestInFlight = 1;
+    core->pendingClipboardFormat = fmt;
+    CLIPRDR_FORMAT_DATA_REQUEST req = {0};
+    req.requestedFormatId = fmt;
+    cliprdr->ClientFormatDataRequest(cliprdr, &req);
+}
+
+// Remote copied something: ack the list, report the formats, and fetch the best one
+// (text preferred, else image). Only one request is outstanding at a time so a
+// response is never attributed to a format from a later, overlapping list.
+static UINT mrng_cliprdr_server_format_list(CliprdrClientContext *cliprdr, const CLIPRDR_FORMAT_LIST *fl) {
+    RDPCore *core = coreFromCliprdr(cliprdr);
+    // A new remote clipboard invalidates whatever file state the helper held for the
+    // previous one.
+    cliprdr_file_context_notify_new_server_format_list(core->fileCtx);
+    bool hasText = false;
+    UINT32 imageFormat = 0; // prefer CF_DIB, fall back to CF_DIBV5 if that's all the server offers
+    UINT32 fileFormat = 0;  // the server's id for FileGroupDescriptorW, a named format
+    for (UINT32 i = 0; i < fl->numFormats; i++) {
+        UINT32 id = fl->formats[i].formatId;
+        const char *name = fl->formats[i].formatName;
+        if (id == CF_UNICODETEXT) hasText = true;
+        else if (id == CF_DIB) imageFormat = CF_DIB;
+        else if (id == CF_DIBV5 && imageFormat == 0) imageFormat = CF_DIBV5;
+        else if (name && strcmp(name, "FileGroupDescriptorW") == 0) fileFormat = id;
+    }
+    core->remoteFileFormatId = fileFormat;
+    CLIPRDR_FORMAT_LIST_RESPONSE resp = {0};
+    resp.common.msgFlags = CB_RESPONSE_OK;
+    cliprdr->ClientFormatListResponse(cliprdr, &resp);
+
+    // Lock a file list the moment it is announced, before anything is read from it. Older
+    // locks stay: the app still offers the previous copy and releases it itself.
+    core->remoteClipDataId = 0;
+    // Only when the files are what gets fetched (text wins when both are offered, see below):
+    // a lock nobody will release would pin the remote's data for the rest of the session.
+    if (fileFormat && !hasText && core->canLockClipData) {
+        CLIPRDR_LOCK_CLIPBOARD_DATA lock = {0};
+        lock.clipDataId = ++core->nextClipDataId;
+        if (lock.clipDataId == 0) lock.clipDataId = ++core->nextClipDataId; // 0 means "none" here
+        if (cliprdr->ClientLockClipboardData(cliprdr, &lock) == CHANNEL_RC_OK)
+            core->remoteClipDataId = lock.clipDataId;
+    }
+
+    if (core->cb.onClipboardRemoteFormats)
+        core->cb.onClipboardRemoteFormats(core->ctx, hasText, imageFormat != 0);
+
+    // Text first: Outlook, for one, offers a message as text AND as a file, and a paste in
+    // a text field expects the text. Explorer offers files with no text at all. The file
+    // list itself is small — names and sizes; no file's contents move until a paste asks.
+    UINT32 want = hasText ? CF_UNICODETEXT : (fileFormat ? fileFormat : imageFormat);
+    core->clipboardWantedFormat = want;
+    if (want && !core->clipboardRequestInFlight)
+        mrng_cliprdr_issue_request(cliprdr, core, want);
+    return CHANNEL_RC_OK;
+}
+
+// The remote's file list (MS-RDPECLIP CLIPRDR_FILELIST) handed up as plain structs, so the
+// app layer needs neither winpr's FILEDESCRIPTORW nor its parser.
+static void mrng_report_remote_files(RDPCore *core, const BYTE *data, UINT32 size) {
+    if (!core->cb.onClipboardRemoteFiles || !data || !size) return;
+    FILEDESCRIPTORW *descs = NULL;
+    UINT32 count = 0;
+    if (cliprdr_parse_file_list(data, size, &descs, &count) != CHANNEL_RC_OK || count == 0) {
+        free(descs);
+        return;
+    }
+    RDPCoreRemoteFile *files = calloc(count, sizeof(RDPCoreRemoteFile));
+    if (files) {
+        for (UINT32 i = 0; i < count; i++) {
+            const FILEDESCRIPTORW *d = &descs[i];
+            RDPCoreRemoteFile *f = &files[i];
+            for (size_t k = 0; k < 259 && d->cFileName[k]; k++) f->name[k] = (uint16_t)d->cFileName[k];
+            // Attributes are only meaningful when the descriptor says it carries them.
+            f->isDirectory = (d->dwFlags & FD_ATTRIBUTES) && (d->dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY);
+            f->hasSize = (d->dwFlags & FD_FILESIZE) != 0;
+            f->size = ((uint64_t)d->nFileSizeHigh << 32) | d->nFileSizeLow;
+            f->hasWriteTime = (d->dwFlags & FD_WRITESTIME) != 0;
+            f->writeTime = ((uint64_t)d->ftLastWriteTime.dwHighDateTime << 32) | d->ftLastWriteTime.dwLowDateTime;
+        }
+        core->cb.onClipboardRemoteFiles(core->ctx, files, count, core->remoteClipDataId);
+        free(files);
+    }
+    free(descs);
+}
+
+// The remote answered one of our file-contents requests.
+static UINT mrng_cliprdr_server_file_contents_response(CliprdrClientContext *cliprdr,
+                                                       const CLIPRDR_FILE_CONTENTS_RESPONSE *r) {
+    RDPCore *core = coreFromCliprdr(cliprdr);
+    bool ok = (r->common.msgFlags & CB_RESPONSE_OK) != 0;
+    if (core->cb.onClipboardFileContents)
+        core->cb.onClipboardFileContents(core->ctx, r->streamId, ok,
+                                         ok ? r->requestedData : NULL, ok ? r->cbRequested : 0);
+    return CHANNEL_RC_OK;
+}
+
+// Remote pasted (asked for our clipboard): hand the format id to the app, which
+// answers asynchronously via rdpcore_clipboard_provide().
+static UINT mrng_cliprdr_server_format_data_request(CliprdrClientContext *cliprdr,
+                                                     const CLIPRDR_FORMAT_DATA_REQUEST *req) {
+    RDPCore *core = coreFromCliprdr(cliprdr);
+    if (core->fileFormatId && req->requestedFormatId == core->fileFormatId) {
+        if (core->cb.onClipboardFilesRequested) core->cb.onClipboardFilesRequested(core->ctx);
+        else rdpcore_clipboard_provide(core, NULL, 0);
+        return CHANNEL_RC_OK;
+    }
+    if (core->cb.onClipboardDataRequested)
+        core->cb.onClipboardDataRequested(core->ctx, req->requestedFormatId);
+    return CHANNEL_RC_OK;
+}
+
+// Remote delivered the data we requested -> push it to the local pasteboard.
+static UINT mrng_cliprdr_server_format_data_response(CliprdrClientContext *cliprdr,
+                                                     const CLIPRDR_FORMAT_DATA_RESPONSE *resp) {
+    RDPCore *core = coreFromCliprdr(cliprdr);
+    bool ok = (resp->common.msgFlags & CB_RESPONSE_OK) != 0;
+    if (ok && core->remoteFileFormatId && core->pendingClipboardFormat == core->remoteFileFormatId) {
+        mrng_report_remote_files(core, resp->requestedFormatData, resp->common.dataLen);
+    } else if (ok && core->cb.onClipboardRemoteData) {
+        core->cb.onClipboardRemoteData(core->ctx, core->pendingClipboardFormat,
+                                       resp->requestedFormatData, resp->common.dataLen);
+    }
+    // Request complete. If the remote offered a different format meanwhile, fetch it now.
+    core->clipboardRequestInFlight = 0;
+    if (core->clipboardWantedFormat && core->clipboardWantedFormat != core->pendingClipboardFormat)
+        mrng_cliprdr_issue_request(cliprdr, core, core->clipboardWantedFormat);
+    return CHANNEL_RC_OK;
+}
+
+static void on_channel_connected(void *context, const ChannelConnectedEventArgs *e) {
+    rdpContext *ctx = (rdpContext *)context;
+    if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) == 0) {
+        // cliprdr is a STATIC (SVC) channel — same PubSub event, _SVC_ name macro.
+        RDPCore *core = coreFromContext(ctx);
+        CliprdrClientContext *c = (CliprdrClientContext *)e->pInterface;
+        // The helper takes c->custom for itself and hooks the file-contents and lock
+        // callbacks; ours are set after it, on the same context.
+        cliprdr_file_context_init(core->fileCtx, c);
+        // Ours: without FUSE the helper leaves this one alone, and it is the half that
+        // carries files from the remote to the Mac.
+        c->ServerFileContentsResponse = mrng_cliprdr_server_file_contents_response;
+        c->ServerCapabilities = mrng_cliprdr_server_capabilities;
+        c->MonitorReady = mrng_cliprdr_monitor_ready;
+        c->ServerFormatList = mrng_cliprdr_server_format_list;
+        c->ServerFormatDataRequest = mrng_cliprdr_server_format_data_request;
+        c->ServerFormatDataResponse = mrng_cliprdr_server_format_data_response;
+        EnterCriticalSection(&core->chanLock);
+        core->cliprdr = c;
+        LeaveCriticalSection(&core->chanLock);
+        return;
+    }
+    if (strcmp(e->name, DISP_DVC_CHANNEL_NAME) == 0) {
+        RDPCore *core = coreFromContext(ctx);
+        EnterCriticalSection(&core->chanLock);
+        core->disp = (DispClientContext *)e->pInterface;
+        LeaveCriticalSection(&core->chanLock);
+        // Re-apply the latest requested desktop size now that the Display Control
+        // channel is up. A session restored on launch connects while its view is
+        // still tiny (min 640x480), then the view lays out full-size and calls
+        // rdpcore_resize BEFORE this channel exists — that resize updates
+        // core->width/height but can't be sent yet, so the desktop would stay
+        // stuck small. Flush it here once disp is available.
+        rdpcore_resize(core, core->width, core->height, core->scalePercent);
+    } else if (strcmp(e->name, RDPGFX_DVC_CHANNEL_NAME) == 0) {
+        // Wire the GFX pipeline to gdi -> codec updates (H264/progressive) land in the framebuffer.
+        if (ctx->gdi) gdi_graphics_pipeline_init(ctx->gdi, (RdpgfxClientContext *)e->pInterface);
+    }
+}
+
+static void on_channel_disconnected(void *context, const ChannelDisconnectedEventArgs *e) {
+    rdpContext *ctx = (rdpContext *)context;
+    RDPCore *core = coreFromContext(ctx);
+    if (strcmp(e->name, DISP_DVC_CHANNEL_NAME) == 0) {
+        EnterCriticalSection(&core->chanLock);
+        core->disp = NULL;
+        LeaveCriticalSection(&core->chanLock);
+    } else if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) == 0) {
+        EnterCriticalSection(&core->chanLock);
+        if (core->cliprdr) cliprdr_file_context_uninit(core->fileCtx, core->cliprdr);
+        core->cliprdr = NULL;
+        core->clipboardReady = 0;
+        core->remoteFileFormatId = 0;
+        LeaveCriticalSection(&core->chanLock);
+        if (core->cb.onClipboardChannelClosed) core->cb.onClipboardChannelClosed(core->ctx);
+    } else if (strcmp(e->name, RDPGFX_DVC_CHANNEL_NAME) == 0) {
+        if (ctx->gdi) gdi_graphics_pipeline_uninit(ctx->gdi, (RdpgfxClientContext *)e->pInterface);
+    }
+}
+
+// MARK: - Instance lifecycle callbacks
+
+static BOOL mrng_pre_connect(freerdp *instance) {
+    // The client/common layer wires the channels itself (LoadChannels) -> no need to call load_addins manually.
+    (void)instance;
+    return TRUE;
+}
+
+// MARK: - Mouse pointer
+//
+// Without these the remote pointer is simply dropped: the desktop image never contains it
+// (the server sends the shape out of band, expecting the client to draw it), so the Mac
+// arrow stays an arrow no matter what is under it — no resize arrows on a window edge, no
+// I-beam over text, no drag feedback in Explorer.
+
+typedef struct {
+    rdpPointer base;
+    BYTE *bgra;      // premultiplied, width*height*4
+    UINT32 length;
+} mrngPointer;
+
+static BOOL mrng_pointer_new(rdpContext *context, rdpPointer *pointer) {
+    mrngPointer *p = (mrngPointer *)pointer;
+    if (pointer->width == 0 || pointer->height == 0) return TRUE;
+
+    const UINT32 stride = pointer->width * 4;
+    p->length = stride * pointer->height;
+    p->bgra = calloc(1, p->length);
+    if (!p->bgra) return FALSE;
+
+    // Turns the RDP AND/XOR mask pair into straight BGRA, whatever the source depth.
+    if (!freerdp_image_copy_from_pointer_data(p->bgra, PIXEL_FORMAT_BGRA32, stride, 0, 0,
+                                              pointer->width, pointer->height,
+                                              pointer->xorMaskData, pointer->lengthXorMask,
+                                              pointer->andMaskData, pointer->lengthAndMask,
+                                              pointer->xorBpp, &context->gdi->palette)) {
+        free(p->bgra);
+        p->bgra = NULL;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+static void mrng_pointer_free(rdpContext *context, rdpPointer *pointer) {
+    RDPCore *core = coreFromContext(context);
+    if (core->lastPointer == (const void *)pointer) core->lastPointer = NULL;
+    mrngPointer *p = (mrngPointer *)pointer;
+    free(p->bgra);
+    p->bgra = NULL;
+}
+
+static BOOL mrng_pointer_set(rdpContext *context, rdpPointer *pointer) {
+    mrngPointer *p = (mrngPointer *)pointer;
+    RDPCore *core = coreFromContext(context);
+    if (!p->bgra || !core->cb.onCursorShape) return TRUE;
+    // FreeRDP re-sets the same pointer constantly — 403 calls for 65 distinct shapes in
+    // one session. Rebuilding an NSCursor that often is pure waste, and the cursor-rect
+    // invalidation it used to trigger was fighting the mouse during a drag.
+    if (core->lastPointer == (const void *)pointer) return TRUE;
+    core->lastPointer = (const void *)pointer;
+    core->cb.onCursorShape(core->ctx, p->bgra, (int)pointer->width, (int)pointer->height,
+                           (int)pointer->xPos, (int)pointer->yPos);
+    return TRUE;
+}
+
+static BOOL mrng_pointer_set_null(rdpContext *context) {
+    RDPCore *core = coreFromContext(context);
+    core->lastPointer = NULL;
+    if (core->cb.onCursorHidden) core->cb.onCursorHidden(core->ctx);
+    return TRUE;
+}
+
+static BOOL mrng_pointer_set_default(rdpContext *context) {
+    RDPCore *core = coreFromContext(context);
+    core->lastPointer = NULL;
+    if (core->cb.onCursorDefault) core->cb.onCursorDefault(core->ctx);
+    return TRUE;
+}
+
+// The server moving the pointer itself (rare — only when it warps the cursor). Ignored:
+// the pointer belongs to the Mac, and letting the remote move it would fight the user.
+static BOOL mrng_pointer_set_position(rdpContext *context, UINT32 x, UINT32 y) {
+    (void)context; (void)x; (void)y;
+    return TRUE;
+}
+
+static void mrng_store_cert_strings(RDPCore *core, const char *subj, const char *iss, const char *fp) {
+    if (!core) return;
+    if (subj && subj[0]) snprintf(core->certSubject, sizeof(core->certSubject), "%s", subj);
+    if (iss && iss[0]) snprintf(core->certIssuer, sizeof(core->certIssuer), "%s", iss);
+    if (fp && fp[0]) snprintf(core->certFingerprint, sizeof(core->certFingerprint), "%s", fp);
+}
+
+static ssize_t mrng_recv_exact(int fd, uint8_t *buf, size_t len) {
+    size_t got = 0;
+    while (got < len) {
+        ssize_t r = recv(fd, buf + got, len - got, 0);
+        if (r <= 0) return -1;
+        got += (size_t)r;
+    }
+    return (ssize_t)got;
+}
+
+static void mrng_probe_tls_certificate(RDPCore *core) {
+    if (!core || !core->host || !core->host[0]) return;
+    if (core->certSubject[0] && core->certFingerprint[0]) return;
+
+    char portStr[16];
+    snprintf(portStr, sizeof(portStr), "%d", core->port > 0 ? core->port : 3389);
+
+    struct addrinfo hints = {0}, *res = NULL;
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(core->host, portStr, &hints, &res) != 0 || !res) return;
+
+    int fd = -1;
+    for (struct addrinfo *rp = res; rp != NULL; rp = rp->ai_next) {
+        fd = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
+        if (fd < 0) continue;
+        struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+        if (connect(fd, rp->ai_addr, rp->ai_addrlen) == 0) break;
+        close(fd);
+        fd = -1;
+    }
+    freeaddrinfo(res);
+    if (fd < 0) return;
+
+    // 1. X.224 Connection Request PDU (PROTOCOL_SSL | PROTOCOL_HYBRID)
+    const uint8_t x224_req[19] = {
+        0x03, 0x00, 0x00, 0x13,
+        0x0e, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x01, 0x00, 0x08, 0x00,
+        0x03, 0x00, 0x00, 0x00
+    };
+    if (send(fd, x224_req, sizeof(x224_req), 0) != (ssize_t)sizeof(x224_req)) {
+        close(fd);
+        return;
+    }
+    uint8_t tpkt[4];
+    if (mrng_recv_exact(fd, tpkt, 4) != 4 || tpkt[0] != 0x03) {
+        close(fd);
+        return;
+    }
+    size_t x224_len = ((size_t)tpkt[2] << 8) | tpkt[3];
+    if (x224_len < 7 || x224_len > 256) {
+        close(fd);
+        return;
+    }
+    uint8_t x224_body[256];
+    if (mrng_recv_exact(fd, x224_body, x224_len - 4) != (ssize_t)(x224_len - 4)) {
+        close(fd);
+        return;
+    }
+
+    // 2. TLS 1.2 ClientHello (wymusza jawny certyfikat X.509 w handshake TLS 1.2 przed szyfrowaniem)
+    uint8_t ch[512];
+    size_t p = 0;
+    ch[p++] = 0x16; ch[p++] = 0x03; ch[p++] = 0x01; // TLS Record Handshake
+    size_t recLenPos = p; p += 2;
+    ch[p++] = 0x01; // ClientHello
+    size_t hsLenPos = p; p += 3;
+    ch[p++] = 0x03; ch[p++] = 0x03; // TLS 1.2
+    for (int i = 0; i < 32; i++) ch[p++] = (uint8_t)(i + 1); // Random
+    ch[p++] = 0x00; // Session ID len = 0
+    // Cipher suites (ECDHE-RSA-AES256-GCM, ECDHE-RSA-AES128-GCM, RSA-AES256-GCM, RSA-AES128-SHA)
+    const uint8_t suites[] = {
+        0x00, 0x08,
+        0xc0, 0x30, 0xc0, 0x2f, 0x00, 0x9d, 0x00, 0x2f
+    };
+    memcpy(ch + p, suites, sizeof(suites)); p += sizeof(suites);
+    ch[p++] = 0x01; ch[p++] = 0x00; // Compression: null
+
+    // Extensions: SNI + supported_groups + signature_algorithms
+    size_t extTotalPos = p; p += 2;
+    size_t hostLen = strlen(core->host);
+    if (hostLen > 0 && hostLen < 200) {
+        size_t sniExtLen = hostLen + 5;
+        ch[p++] = 0x00; ch[p++] = 0x00; // SNI
+        ch[p++] = (uint8_t)(sniExtLen >> 8); ch[p++] = (uint8_t)sniExtLen;
+        size_t listLen = hostLen + 3;
+        ch[p++] = (uint8_t)(listLen >> 8); ch[p++] = (uint8_t)listLen;
+        ch[p++] = 0x00; // host_name
+        ch[p++] = (uint8_t)(hostLen >> 8); ch[p++] = (uint8_t)hostLen;
+        memcpy(ch + p, core->host, hostLen); p += hostLen;
+    }
+    const uint8_t extraExts[] = {
+        0x00, 0x0a, 0x00, 0x04, 0x00, 0x02, 0x00, 0x17, // supported_groups: secp256r1
+        0x00, 0x0d, 0x00, 0x08, 0x00, 0x06, 0x04, 0x01, 0x05, 0x01, 0x02, 0x01 // signature_algorithms
+    };
+    memcpy(ch + p, extraExts, sizeof(extraExts)); p += sizeof(extraExts);
+
+    size_t extTotal = p - extTotalPos - 2;
+    ch[extTotalPos] = (uint8_t)(extTotal >> 8);
+    ch[extTotalPos + 1] = (uint8_t)extTotal;
+
+    size_t hsLen = p - hsLenPos - 3;
+    ch[hsLenPos] = (uint8_t)(hsLen >> 16);
+    ch[hsLenPos + 1] = (uint8_t)(hsLen >> 8);
+    ch[hsLenPos + 2] = (uint8_t)hsLen;
+
+    size_t recLen = p - recLenPos - 2;
+    ch[recLenPos] = (uint8_t)(recLen >> 8);
+    ch[recLenPos + 1] = (uint8_t)recLen;
+
+    if (send(fd, ch, p, 0) != (ssize_t)p) {
+        close(fd);
+        return;
+    }
+
+    // 3. Receive Handshake records and extract the first DER certificate from the Certificate (0x0b) message
+    uint8_t *hsBuf = malloc(65536);
+    size_t hsUsed = 0;
+    if (!hsBuf) { close(fd); return; }
+
+    for (int rec = 0; rec < 8 && hsUsed < 60000; rec++) {
+        uint8_t hdr[5];
+        if (mrng_recv_exact(fd, hdr, 5) != 5) break;
+        size_t rLen = ((size_t)hdr[3] << 8) | hdr[4];
+        if (hdr[0] != 0x16 || rLen == 0 || hsUsed + rLen > 65536) break;
+        if (mrng_recv_exact(fd, hsBuf + hsUsed, rLen) != (ssize_t)rLen) break;
+        hsUsed += rLen;
+
+        // Scan collected Handshake messages for type 0x0b (Certificate)
+        size_t off = 0;
+        bool found = false;
+        while (off + 4 <= hsUsed) {
+            uint8_t msgType = hsBuf[off];
+            size_t msgLen = ((size_t)hsBuf[off + 1] << 16) | ((size_t)hsBuf[off + 2] << 8) | hsBuf[off + 3];
+            if (off + 4 + msgLen > hsUsed) break;
+            if (msgType == 0x0b && msgLen >= 6) {
+                const uint8_t *body = hsBuf + off + 4;
+                size_t certLen = ((size_t)body[3] << 16) | ((size_t)body[4] << 8) | body[5];
+                if (6 + certLen <= msgLen) {
+                    const unsigned char *derPtr = body + 6;
+                    X509 *cert = d2i_X509(NULL, &derPtr, (long)certLen);
+                    if (cert) {
+                        char subjBuf[256] = {0};
+                        char issBuf[256] = {0};
+                        X509_NAME_oneline(X509_get_subject_name(cert), subjBuf, sizeof(subjBuf));
+                        X509_NAME_oneline(X509_get_issuer_name(cert), issBuf, sizeof(issBuf));
+
+                        unsigned char md[EVP_MAX_MD_SIZE];
+                        unsigned int mdLen = 0;
+                        char fpBuf[128] = {0};
+                        if (X509_digest(cert, EVP_sha256(), md, &mdLen) == 1) {
+                            size_t fpPos = 0;
+                            for (unsigned int i = 0; i < mdLen && fpPos + 4 < sizeof(fpBuf); i++) {
+                                fpPos += (size_t)snprintf(fpBuf + fpPos, sizeof(fpBuf) - fpPos,
+                                                          i + 1 < mdLen ? "%02X:" : "%02X", md[i]);
+                            }
+                        }
+                        mrng_store_cert_strings(core, subjBuf, issBuf, fpBuf);
+                        X509_free(cert);
+                        found = true;
+                    }
+                }
+                break;
+            }
+            if (msgType == 0x0e) { found = true; break; } // ServerHelloDone
+            off += 4 + msgLen;
+        }
+        if (found) break;
+    }
+
+    free(hsBuf);
+    close(fd);
+}
+
+static BOOL mrng_post_connect(freerdp *instance) {
+    if (!gdi_init(instance, PIXEL_FORMAT_BGRA32)) return FALSE;
+
+    rdpPointer pointer = {0};
+    pointer.size = sizeof(mrngPointer);
+    pointer.New = mrng_pointer_new;
+    pointer.Free = mrng_pointer_free;
+    pointer.Set = mrng_pointer_set;
+    pointer.SetNull = mrng_pointer_set_null;
+    pointer.SetDefault = mrng_pointer_set_default;
+    pointer.SetPosition = mrng_pointer_set_position;
+    graphics_register_pointer(instance->context->graphics, &pointer);
+    rdpContext *context = instance->context;
+    context->update->BeginPaint = mrng_begin_paint;
+    context->update->EndPaint = mrng_end_paint;
+    context->update->DesktopResize = mrng_desktop_resize;
+    RDPCore *core = coreFromContext(context);
+    if (!core->certSubject[0] && !core->certFingerprint[0]) {
+        mrng_probe_tls_certificate(core);
+    }
+    if (core->cb.onConnected)
+        core->cb.onConnected(core->ctx, (int)context->gdi->width, (int)context->gdi->height);
+
+    if (core->gfxNegotiated && core->cb.onLegacyGraphicsSuggested) {
+        const UINT32 serverCaps = freerdp_settings_get_uint32(context->settings,
+                                                              FreeRDP_EarlyCapabilityFlags);
+        if (!(serverCaps & RNS_UD_SC_EDGE_ACTIONS_SUPPORTED_V2)) {
+            WLog_INFO("com.mrng.core",
+                      "server predates Windows 10/2016 (early caps 0x%08x) — "
+                      "reconnecting without the graphics pipeline", serverCaps);
+            core->cb.onLegacyGraphicsSuggested(core->ctx);
+        }
+    }
+    return TRUE;
+}
+
+static void mrng_post_disconnect(freerdp *instance) { gdi_free(instance); }
+
+static DWORD mrng_verify_cert_ex(freerdp *instance, const char *host, UINT16 port,
+                                 const char *common_name, const char *subject,
+                                 const char *issuer, const char *fingerprint, DWORD flags) {
+    (void)flags;
+    RDPCore *core = coreFromContext(instance->context);
+    if (!core || core->authLevel == 2 || !core->cb.onVerifyCertificate) {
+        /* AuthRequired: reject certificates that failed system CA validation. */
+        return 0;
+    }
+    core->certVerifiedViaCallback = true;
+    mrng_store_cert_strings(core, subject && subject[0] ? subject : common_name, issuer, fingerprint);
+    bool ok = core->cb.onVerifyCertificate(
+        core->ctx,
+        host ? host : "",
+        (int)port,
+        common_name ? common_name : "",
+        subject ? subject : "",
+        issuer ? issuer : "",
+        fingerprint ? fingerprint : "",
+        false,
+        ""
+    );
+    /* 1 = accept for this session only (Swift store persists TOFU decisions per host:port). */
+    return ok ? 1 : 0;
+}
+
+static DWORD mrng_verify_changed_cert_ex(freerdp *instance, const char *host, UINT16 port,
+                                         const char *common_name, const char *subject,
+                                         const char *issuer, const char *new_fingerprint,
+                                         const char *old_subject, const char *old_issuer,
+                                         const char *old_fingerprint, DWORD flags) {
+    (void)old_subject;
+    (void)old_issuer;
+    (void)flags;
+    RDPCore *core = coreFromContext(instance->context);
+    if (!core || core->authLevel == 2 || !core->cb.onVerifyCertificate) {
+        return 0;
+    }
+    core->certVerifiedViaCallback = true;
+    mrng_store_cert_strings(core, subject && subject[0] ? subject : common_name, issuer, new_fingerprint);
+    bool ok = core->cb.onVerifyCertificate(
+        core->ctx,
+        host ? host : "",
+        (int)port,
+        common_name ? common_name : "",
+        subject ? subject : "",
+        issuer ? issuer : "",
+        new_fingerprint ? new_fingerprint : "",
+        true,
+        old_fingerprint ? old_fingerprint : ""
+    );
+    return ok ? 1 : 0;
+}
+
+// MARK: - Client entry points
+
+// A message from the RD Gateway. Without this callback FreeRDP accepts every one unseen,
+// terms of use included.
+static BOOL mrng_present_gateway_message(freerdp *instance, UINT32 type, BOOL isDisplayMandatory,
+                                         BOOL isConsentMandatory, size_t length,
+                                         const WCHAR *message) {
+    (void)type;
+    // Neither to be shown nor to be agreed to: mstsc lets these pass silently as well.
+    if (!isDisplayMandatory && !isConsentMandatory) return TRUE;
+    RDPCore *core = coreFromContext(instance->context);
+    if (!core || !core->cb.onGatewayMessage) return TRUE;
+    // length is in bytes (the gateway's own length field), not in characters.
+    char *text = (message && length) ? ConvertWCharNToUtf8Alloc(message, length / sizeof(WCHAR), NULL)
+                                     : NULL;
+    const bool ok = core->cb.onGatewayMessage(core->ctx, isConsentMandatory, text ? text : "");
+    free(text);
+    return ok ? TRUE : FALSE;
+}
+
+static DWORD WINAPI thread_proc(LPVOID arg) {
+    RDPCore *core = (RDPCore *)arg;
+    freerdp *instance = core->context->instance;
+
+    if (!freerdp_connect(instance)) {
+        UINT32 err = freerdp_get_last_error(core->context);
+        const char *name = freerdp_get_last_error_name(err);
+        char msg[256];
+        snprintf(msg, sizeof(msg), "Connection failed: %s", name ? name : "unknown");
+        notifyDisconnected(core, msg, mrng_reason_key(err));
+        return 0;
+    }
+
+    rdpContext *context = core->context;
+    for (;;) {
+        while (!core->stopRequested && !freerdp_shall_disconnect_context(context)) {
+            HANDLE handles[64];
+            DWORD n = freerdp_get_event_handles(context, handles, 64);
+            if (n == 0) break;
+            DWORD st = WaitForMultipleObjects(n, handles, FALSE, 200);
+            if (st == WAIT_FAILED) break;
+            if (!freerdp_check_event_handles(context)) break;
+        }
+        if (core->stopRequested) break;
+        // A dropped network is worth another try; anything the server said on purpose —
+        // logoff, taken over, idle limit — is not, and client_auto_reconnect_ex tells them
+        // apart by the error info the server sent.
+        const UINT32 info = freerdp_error_info(instance);
+        if (info != ERRINFO_SUCCESS && info != ERRINFO_GRAPHICS_SUBSYSTEM_FAILED) break;
+        core->reconnectAttempt = 0;
+        if (core->cb.onReconnecting) core->cb.onReconnecting(core->ctx, 0);
+        if (!client_auto_reconnect_ex(instance, mrng_window_events)) break;
+        WLog_INFO("com.mrng.core", "reconnected");
+    }
+
+    freerdp_disconnect(instance);
+
+    // Report the reason: nothing if the user closed it, otherwise why it ended.
+    const char *msg = NULL;
+    const char *key = NULL;
+    char buf[256];
+    if (!core->stopRequested) {
+        UINT32 err = freerdp_get_last_error(core->context);
+        key = mrng_reason_key(err);
+        if (err != FREERDP_ERROR_SUCCESS) {
+            const char *name = freerdp_get_last_error_name(err);
+            snprintf(buf, sizeof(buf), "Disconnected: %s", name ? name : "unknown");
+            msg = buf;
+        } else {
+            msg = "Session closed (possibly taken over by another connection).";
+            key = "RDP.Reason.Closed";
+        }
+    }
+    notifyDisconnected(core, msg, key);
+    return 0;
+}
+
+static BOOL mrng_client_global_init(void) { return TRUE; }
+static void mrng_client_global_uninit(void) {}
+
+static BOOL mrng_client_new(freerdp *instance, rdpContext *context) {
+    (void)context;
+    instance->PreConnect = mrng_pre_connect;
+    instance->PostConnect = mrng_post_connect;
+    instance->PostDisconnect = mrng_post_disconnect;
+    instance->VerifyCertificateEx = mrng_verify_cert_ex;
+    instance->VerifyChangedCertificateEx = mrng_verify_changed_cert_ex;
+    instance->PresentGatewayMessage = mrng_present_gateway_message;
+    instance->RetryDialog = mrng_retry_dialog;
+    PubSub_SubscribeChannelConnected(context->pubSub, on_channel_connected);
+    PubSub_SubscribeChannelDisconnected(context->pubSub, on_channel_disconnected);
+    return TRUE;
+}
+
+static void mrng_client_free(freerdp *instance, rdpContext *context) {
+    (void)instance; (void)context;
+}
+
+static int mrng_client_start(rdpContext *context) {
+    RDPCore *core = coreFromContext(context);
+    if (core->started) return 0;
+    core->started = 1;
+    core->thread = CreateThread(NULL, 0, thread_proc, core, 0, NULL);
+    return 0;
+}
+
+static int mrng_client_stop(rdpContext *context) {
+    RDPCore *core = coreFromContext(context);
+    core->stopRequested = 1;
+    freerdp_abort_connect_context(context);
+    return 0;
+}
+
+// MARK: - Public API
+
+static char *dupstr(const char *s) {
+    if (!s) return NULL;
+    size_t n = strlen(s) + 1;
+    char *p = malloc(n);
+    if (p) memcpy(p, s, n);
+    return p;
+}
+
+RDPCore *rdpcore_create(const char *host, int port, const char *user,
+                        const char *domain, const char *pass,
+                        int width, int height, int scalePercent,
+                        const char *sharePath, int useLegacyGraphics,
+                        RDPCoreCallbacks cb, void *ctx) {
+    RDPCore *core = calloc(1, sizeof(RDPCore));
+    if (!core) return NULL;
+    InitializeCriticalSection(&core->chanLock);
+    core->clip = ClipboardCreate();
+    core->fileCtx = cliprdr_file_context_new(core);
+    if (!core->clip || !core->fileCtx) {
+        // Without both there is no clipboard at all: the helper owns cliprdr->custom, so
+        // the text and image paths would have nothing to find the core through.
+        if (core->fileCtx) cliprdr_file_context_free(core->fileCtx);
+        if (core->clip) ClipboardDestroy(core->clip);
+        DeleteCriticalSection(&core->chanLock);
+        free(core);
+        return NULL;
+    }
+    // winpr registers the file formats only when it was built with its file subsystem;
+    // an id of 0 means it was not, and files are simply never announced.
+    core->fileFormatId = ClipboardGetFormatId(core->clip, "FileGroupDescriptorW");
+    cliprdr_file_context_set_locally_available(core->fileCtx, core->fileFormatId != 0);
+    core->host = dupstr(host);
+    core->user = dupstr(user);
+    core->domain = dupstr(domain);
+    core->pass = dupstr(pass);
+    core->port = port > 0 ? port : 3389;
+    core->width = width > 0 ? width : 1280;
+    core->height = height > 0 ? height : 800;
+    core->scalePercent = (scalePercent >= 100 && scalePercent <= 500) ? scalePercent : 100;
+    core->cb = cb;
+    core->ctx = ctx;
+
+    RDP_CLIENT_ENTRY_POINTS ep;
+    memset(&ep, 0, sizeof(ep));
+    ep.Size = sizeof(ep);
+    ep.Version = RDP_CLIENT_INTERFACE_VERSION;
+    ep.ContextSize = sizeof(mrngContext);
+    ep.GlobalInit = mrng_client_global_init;
+    ep.GlobalUninit = mrng_client_global_uninit;
+    ep.ClientNew = mrng_client_new;
+    ep.ClientFree = mrng_client_free;
+    ep.ClientStart = mrng_client_start;
+    ep.ClientStop = mrng_client_stop;
+
+    rdpContext *context = freerdp_client_context_new(&ep);
+    if (!context) {
+        free(core->host); free(core->user); free(core->domain); free(core->pass);
+        free(core);
+        return NULL;
+    }
+    ((mrngContext *)context)->core = core;
+    core->context = context;
+
+    rdpSettings *s = context->settings;
+    freerdp_settings_set_string(s, FreeRDP_ServerHostname, core->host);
+    freerdp_settings_set_uint32(s, FreeRDP_ServerPort, (UINT32)core->port);
+    if (core->keyboardLayout) {
+        freerdp_settings_set_uint32(s, FreeRDP_KeyboardLayout, core->keyboardLayout);
+    }
+    if (core->user && core->user[0])     freerdp_settings_set_string(s, FreeRDP_Username, core->user);
+    if (core->domain && core->domain[0]) freerdp_settings_set_string(s, FreeRDP_Domain, core->domain);
+    if (core->pass && core->pass[0])     freerdp_settings_set_string(s, FreeRDP_Password, core->pass);
+    freerdp_settings_set_uint32(s, FreeRDP_DesktopWidth, (UINT32)core->width);
+    freerdp_settings_set_uint32(s, FreeRDP_DesktopHeight, (UINT32)core->height);
+    freerdp_settings_set_uint32(s, FreeRDP_ColorDepth, 32);
+    freerdp_settings_set_bool(s, FreeRDP_SoftwareGdi, TRUE);
+    // Both scale factors get the device value (100/140/180) rather than the true desktop
+    // percentage, because freerdp_settings_check_client_after_preconnect() in 3.27.1 reads
+    // them into the synthesised monitor definition CROSSED — DeviceScaleFactor is stored as
+    // the monitor's desktopScaleFactor and vice versa (libfreerdp/core/settings.c, ~1783).
+    // With a Retina tab that put deviceScaleFactor=200 on the wire, and MS-RDPBCGR allows
+    // only 100, 140 or 180 there. Feeding both slots a legal device value makes the packet
+    // valid whichever way round they end up, and keeps working if upstream fixes the swap.
+    const UINT32 scale = deviceScaleFor(core->scalePercent);
+    freerdp_settings_set_uint32(s, FreeRDP_DesktopScaleFactor, scale);
+    freerdp_settings_set_uint32(s, FreeRDP_DeviceScaleFactor, scale);
+    freerdp_settings_set_bool(s, FreeRDP_SupportDynamicChannels, TRUE);
+    freerdp_settings_set_bool(s, FreeRDP_SupportDisplayControl, TRUE);
+    freerdp_settings_set_bool(s, FreeRDP_DynamicResolutionUpdate, TRUE);
+    // GFX pipeline (essential on Win10/11 — otherwise it falls back to the slow legacy bitmap path).
+    // The pipeline is wired to gdi in on_channel_connected (RDPGFX_DVC_CHANNEL_NAME).
+    //
+    // Escape hatch for old hosts: EGFX is the newest and least solid part of the protocol on
+    // Server 2012 R2, and a session that connects, paints a little and then dies is exactly
+    // what a server unhappy with it looks like. Turning it off falls back to legacy bitmap
+    // updates — slower, but the code path Windows has had since 2003.
+    //   defaults write pl.aysman.GhostSocket disableGfx -bool YES
+    const BOOL gfx = !useLegacyGraphics;
+    WLog_INFO("com.mrng.core", "graphics pipeline %s", gfx ? "on" : "OFF (legacy bitmap path)");
+    core->gfxNegotiated = gfx ? 1 : 0;
+    freerdp_settings_set_bool(s, FreeRDP_SupportGraphicsPipeline, gfx);
+    // THE crash fix: force single-threaded codec decoding. The startup crash
+    // (EXC_BAD_ACCESS / heap corruption in progressive_decompress ->
+    // winpr_SubmitThreadpoolWork, NULL work object) came from FreeRDP's
+    // multi-threaded tile decoder racing on its shared thread pool when several
+    // RDP sessions decode GFX concurrently — e.g. restore-sessions reconnecting
+    // many saved sessions at once. DISABLE_THREADS makes every codec decode on
+    // the session's own thread, killing that race at the root regardless of which
+    // codec the server picks. (Disabling GfxProgressive did NOT help: older hosts
+    // negotiate GFX caps < v10 which have no H264, so the server keeps sending
+    // progressive surfaces no matter what — the thread pool, not the codec, was
+    // the bug.) Single-threaded decode of a normal desktop is plenty fast on
+    // Apple Silicon; the thread pool only matters for huge multi-monitor walls.
+    freerdp_settings_set_uint32(s, FreeRDP_ThreadingFlags, THREADING_FLAGS_DISABLE_THREADS);
+    // Keep the full modern codec set enabled: H264/AVC444 on hosts that negotiate
+    // GFX caps >= v10, RemoteFX Progressive on the older ones (their only efficient
+    // codec). Safe now that decoding is single-threaded.
+    freerdp_settings_set_bool(s, FreeRDP_GfxProgressive, TRUE);
+    freerdp_settings_set_bool(s, FreeRDP_GfxH264, TRUE);
+    freerdp_settings_set_bool(s, FreeRDP_GfxAVC444v2, TRUE);
+    freerdp_settings_set_bool(s, FreeRDP_NetworkAutoDetect, TRUE);
+    // Come back by itself after a network blip, as mstsc does: up to ten tries, two seconds
+    // apart (mrng_retry_dialog), each one shown over the session.
+    freerdp_settings_set_bool(s, FreeRDP_AutoReconnectionEnabled, TRUE);
+    freerdp_settings_set_uint32(s, FreeRDP_AutoReconnectMaxRetries, 10);
+    // TCP keepalive. FreeRDP's defaults are 5s idle then 3 probes 2s apart, and on macOS
+    // they really are applied per socket (tcp.c defines TCP_KEEPIDLE as TCP_KEEPALIVE on
+    // Apple, so the system's 2h idle default is overridden). Eleven seconds of silence is
+    // far too little for an interactive session — a tab parked on a Windows pre-logon
+    // screen paints nothing at all, and aggressive probes are also the ones stateful
+    // firewalls are most likely to drop, since they deliberately carry an out-of-window
+    // sequence number. 60s idle + 4 probes 15s apart still catches a dead path in ~2min.
+    freerdp_settings_set_uint32(s, FreeRDP_TcpKeepAliveDelay, 60);
+    freerdp_settings_set_uint32(s, FreeRDP_TcpKeepAliveInterval, 15);
+    freerdp_settings_set_uint32(s, FreeRDP_TcpKeepAliveRetries, 4);
+    // Enforce TLS certificate trust via VerifyCertificateEx / VerifyChangedCertificateEx
+    // callbacks (TOFU / interactive prompt / strict CA validation per RDPAuthenticationLevel).
+    freerdp_settings_set_bool(s, FreeRDP_IgnoreCertificate, FALSE);
+    // Clipboard redirection (cliprdr). Enabling it makes client/common load the
+    // channel; the handlers are wired in on_channel_connected.
+    freerdp_settings_set_bool(s, FreeRDP_RedirectClipboard, TRUE);
+    // Drive redirection: only the folder the user picked in Settings, mapped
+    // read/write so files move both ways (\\tsclient\\<name> in the session).
+    // No folder configured -> device redirection stays off and nothing on this Mac
+    // is reachable from the remote. The folder is never created here: it must be
+    // one the user already chose, so we can't silently expose an unexpected path.
+    if (sharePath && sharePath[0] == '/') {
+        char resolvedShare[PATH_MAX] = {0};
+        struct stat st;
+        if (realpath(sharePath, resolvedShare) != NULL &&
+            stat(resolvedShare, &st) == 0 && S_ISDIR(st.st_mode)) {
+            freerdp_settings_set_bool(s, FreeRDP_DeviceRedirection, TRUE);
+            // Name the share after the folder so it's recognisable in Explorer, keeping
+            // only characters that are safe in a Windows share name.
+            char shareName[64] = {0};
+            const char *base = strrchr(resolvedShare, '/');
+            base = (base && base[1]) ? base + 1 : resolvedShare;
+            size_t n = 0;
+            for (size_t i = 0; base[i] && n < sizeof(shareName) - 1; i++) {
+                unsigned char ch = (unsigned char)base[i];
+                if (isalnum(ch) || ch == '-' || ch == '_') shareName[n++] = (char)ch;
+                else if (ch == ' ' && n > 0 && shareName[n - 1] != '_') shareName[n++] = '_';
+            }
+            if (n == 0) snprintf(shareName, sizeof(shareName), "GhostSocket");
+            // FreeRDP strdup's these into its device collection, so locals are fine.
+            const char *driveParams[3] = { "drive", shareName, resolvedShare };
+            freerdp_client_add_device_channel(s, 3, driveParams);
+        } else {
+            WLog_WARN("com.mrng.core", "skipping invalid shared folder path: %s", sharePath);
+        }
+    }
+
+    return core;
+}
+
+bool rdpcore_get_stats(RDPCore *core, RDPCoreStats *out) {
+    if (!core || !out || !core->context || !core->context->rdp) return false;
+    memset(out, 0, sizeof(*out));
+    rdpContext *ctx = core->context;
+    // Read from the main thread while the RDP thread updates them: torn values are possible
+    // in principle and harmless for a display refreshed every second.
+    UINT64 inPackets = 0, outPackets = 0;
+    if (!freerdp_get_stats(ctx->rdp, &out->inBytes, &out->outBytes, &inPackets, &outPackets))
+        return false;
+    if (ctx->autodetect) {
+        out->averageRTT = ctx->autodetect->netCharAverageRTT;
+        out->baseRTT = ctx->autodetect->netCharBaseRTT;
+        out->bandwidthKbps = ctx->autodetect->netCharBandwidth;
+    }
+    out->width = (int)freerdp_settings_get_uint32(ctx->settings, FreeRDP_DesktopWidth);
+    out->height = (int)freerdp_settings_get_uint32(ctx->settings, FreeRDP_DesktopHeight);
+    out->graphicsPipeline = core->gfxNegotiated != 0;
+    out->viaGateway = freerdp_settings_get_bool(ctx->settings, FreeRDP_GatewayEnabled);
+    out->certTrustedBySystem = !core->certVerifiedViaCallback;
+    snprintf(out->certSubject, sizeof(out->certSubject), "%s", core->certSubject);
+    snprintf(out->certIssuer, sizeof(out->certIssuer), "%s", core->certIssuer);
+    snprintf(out->certFingerprint, sizeof(out->certFingerprint), "%s", core->certFingerprint);
+    return true;
+}
+
+void rdpcore_start(RDPCore *core) {
+    if (!core || !core->context) return;
+    freerdp_client_start(core->context); // -> ClientStart -> thread_proc
+}
+
+void rdpcore_stop(RDPCore *core) {
+    if (!core || !core->context) return;
+    freerdp_client_stop(core->context);
+}
+
+void rdpcore_free(RDPCore *core) {
+    if (!core) return;
+    if (core->context) {
+        core->stopRequested = 1;
+        freerdp_abort_connect_context(core->context);
+        if (core->started && core->thread) {
+            WaitForSingleObject(core->thread, INFINITE);
+            CloseHandle(core->thread);
+            core->thread = NULL;
+        }
+        freerdp_client_context_free(core->context);
+        core->context = NULL;
+    }
+    free(core->host); free(core->user); free(core->domain); free(core->pass);
+    if (core->fileCtx) cliprdr_file_context_free(core->fileCtx);
+    if (core->clip) ClipboardDestroy(core->clip);
+    DeleteCriticalSection(&core->chanLock);
+    free(core);
+}
+
+void rdpcore_resize(RDPCore *core, int width, int height, int scalePercent) {
+    if (!core) return;
+    width -= width % 2; height -= height % 2;
+    core->width = width; core->height = height;
+    core->scalePercent = (scalePercent >= 100 && scalePercent <= 500) ? scalePercent : 100;
+    EnterCriticalSection(&core->chanLock);
+    DispClientContext *disp = core->disp;
+    if (!disp || !disp->SendMonitorLayout) { LeaveCriticalSection(&core->chanLock); return; }
+    DISPLAY_CONTROL_MONITOR_LAYOUT layout;
+    memset(&layout, 0, sizeof(layout));
+    layout.Flags = DISPLAY_CONTROL_MONITOR_PRIMARY;
+    layout.Width = (UINT32)width;
+    layout.Height = (UINT32)height;
+    layout.Orientation = 0;
+    // Same value in both, matching what the connect path advertises, so the server never
+    // sees the scale change mid-session.
+    layout.DesktopScaleFactor = deviceScaleFor(core->scalePercent);
+    layout.DeviceScaleFactor = deviceScaleFor(core->scalePercent);
+    disp->SendMonitorLayout(disp, 1, &layout);
+    LeaveCriticalSection(&core->chanLock);
+}
+
+// MARK: - Clipboard senders (called from the app layer)
+
+bool rdpcore_clipboard_announce(RDPCore *core, bool hasText, bool hasImage, bool hasFiles) {
+    if (!core) return false;
+    EnterCriticalSection(&core->chanLock);
+    // Not until Monitor Ready: a format list sent before the handshake is a protocol
+    // violation and the server may drop it. Returning false keeps the caller retrying.
+    CliprdrClientContext *c = core->clipboardReady ? core->cliprdr : NULL;
+    bool sent = false;
+    if (c) {
+        // Files only when both sides can stream them: the flags are 0 until the server
+        // said so, and winpr's id is 0 when it cannot build the descriptors.
+        bool offerFiles = hasFiles && core->fileFormatId
+                          && (cliprdr_file_context_current_flags(core->fileCtx) & CB_STREAM_FILECLIP_ENABLED);
+        CLIPRDR_FORMAT formats[3];
+        memset(formats, 0, sizeof(formats));
+        UINT32 n = 0;
+        if (hasText)  { formats[n].formatId = CF_UNICODETEXT; n++; }
+        if (hasImage) { formats[n].formatId = CF_DIB;         n++; }
+        if (offerFiles) {
+            // A named format: the id is whatever we registered it under, the name is what
+            // the remote matches on. FreeRDP copies the string while writing the PDU.
+            formats[n].formatId = core->fileFormatId;
+            formats[n].formatName = (char *)"FileGroupDescriptorW";
+            n++;
+        }
+        cliprdr_file_context_notify_new_client_format_list(core->fileCtx);
+        CLIPRDR_FORMAT_LIST list = {0};
+        list.numFormats = n;
+        list.formats = n ? formats : NULL;
+        c->ClientFormatList(c, &list);
+        sent = true;
+    }
+    LeaveCriticalSection(&core->chanLock);
+    return sent;
+}
+
+void rdpcore_clipboard_provide(RDPCore *core, const uint8_t *data, uint32_t size) {
+    if (!core) return;
+    EnterCriticalSection(&core->chanLock);
+    CliprdrClientContext *c = core->cliprdr;
+    if (c) {
+        CLIPRDR_FORMAT_DATA_RESPONSE resp = {0};
+        resp.common.msgFlags = (data && size) ? CB_RESPONSE_OK : CB_RESPONSE_FAIL;
+        resp.common.dataLen = size;
+        resp.requestedFormatData = (const BYTE *)data;
+        c->ClientFormatDataResponse(c, &resp); // FreeRDP consumes the buffer synchronously
+    }
+    LeaveCriticalSection(&core->chanLock);
+}
+
+void rdpcore_clipboard_provide_files(RDPCore *core, const char *uriList, uint32_t size) {
+    if (!core) return;
+    BYTE *out = NULL;
+    UINT32 outSize = 0;
+    EnterCriticalSection(&core->chanLock);
+    CliprdrClientContext *c = core->cliprdr;
+    if (c && core->fileFormatId && uriList && size) {
+        ClipboardLock(core->clip);
+        // winpr reads the list, stats every entry, descends into folders, and hands back
+        // FILEDESCRIPTORW records with paths relative to what was copied — exactly the
+        // walk Explorer does on its side before a paste.
+        UINT32 uriId = ClipboardGetFormatId(core->clip, "text/uri-list");
+        if (ClipboardSetData(core->clip, uriId, uriList, size)) {
+            UINT32 descSize = 0;
+            FILEDESCRIPTORW *desc = ClipboardGetData(core->clip, core->fileFormatId, &descSize);
+            if (desc) {
+                UINT32 count = descSize / sizeof(FILEDESCRIPTORW);
+                UINT32 flags = cliprdr_file_context_remote_get_flags(core->fileCtx);
+                if (cliprdr_serialize_file_list_ex(flags, desc, count, &out, &outSize) != NO_ERROR) {
+                    free(out); out = NULL; outSize = 0;
+                } else {
+                    // The helper needs the same list to serve the contents later: it
+                    // walks the folders itself and matches the remote's index into the
+                    // descriptor list against its own.
+                    UINT32 urlSize = 0;
+                    char *url = ClipboardGetData(core->clip, uriId, &urlSize);
+                    if (url) { cliprdr_file_context_update_client_data(core->fileCtx, url, urlSize); free(url); }
+                }
+                free(desc);
+            }
+        }
+        ClipboardUnlock(core->clip);
+    }
+    if (c) {
+        CLIPRDR_FORMAT_DATA_RESPONSE resp = {0};
+        resp.common.msgFlags = out ? CB_RESPONSE_OK : CB_RESPONSE_FAIL;
+        resp.common.dataLen = outSize;
+        resp.requestedFormatData = out;
+        c->ClientFormatDataResponse(c, &resp);
+    }
+    LeaveCriticalSection(&core->chanLock);
+    free(out);
+}
+
+bool rdpcore_clipboard_request_file_contents(RDPCore *core, uint32_t streamId, uint32_t listIndex,
+                                             bool sizeOnly, uint64_t offset, uint32_t length,
+                                             uint32_t clipDataId) {
+    if (!core) return false;
+    EnterCriticalSection(&core->chanLock);
+    CliprdrClientContext *c = core->clipboardReady ? core->cliprdr : NULL;
+    UINT rc = ERROR_INVALID_STATE;
+    if (c) {
+        CLIPRDR_FILE_CONTENTS_REQUEST req = {0};
+        req.streamId = streamId;
+        req.listIndex = listIndex;
+        // MS-RDPECLIP 2.2.5.3: a size request carries position 0 and asks for exactly 8 bytes.
+        req.dwFlags = sizeOnly ? FILECONTENTS_SIZE : FILECONTENTS_RANGE;
+        req.nPositionLow = sizeOnly ? 0 : (UINT32)(offset & 0xFFFFFFFFu);
+        req.nPositionHigh = sizeOnly ? 0 : (UINT32)(offset >> 32);
+        req.cbRequested = sizeOnly ? 8 : length;
+        // With a lock the server reads from the clipboard as it was when the files were
+        // copied; without one, from whatever the clipboard holds now.
+        req.haveClipDataId = clipDataId != 0;
+        req.clipDataId = clipDataId;
+        rc = c->ClientFileContentsRequest(c, &req);
+    }
+    LeaveCriticalSection(&core->chanLock);
+    return rc == CHANNEL_RC_OK;
+}
+
+void rdpcore_clipboard_unlock(RDPCore *core, uint32_t clipDataId) {
+    if (!core || clipDataId == 0) return;
+    EnterCriticalSection(&core->chanLock);
+    CliprdrClientContext *c = core->clipboardReady ? core->cliprdr : NULL;
+    if (c) {
+        CLIPRDR_UNLOCK_CLIPBOARD_DATA unlock = {0};
+        unlock.clipDataId = clipDataId;
+        (void)c->ClientUnlockClipboardData(c, &unlock);
+    }
+    LeaveCriticalSection(&core->chanLock);
+}
+
+static rdpInput *coreInput(RDPCore *core) {
+    return (core && core->context) ? core->context->input : NULL;
+}
+
+void rdpcore_mouse_move(RDPCore *core, int x, int y) {
+    rdpInput *in = coreInput(core); if (!in) return;
+    freerdp_input_send_mouse_event(in, PTR_FLAGS_MOVE, (UINT16)x, (UINT16)y);
+}
+
+void rdpcore_mouse_button(RDPCore *core, int button, bool down, int x, int y) {
+    rdpInput *in = coreInput(core); if (!in) return;
+    UINT16 flags = down ? PTR_FLAGS_DOWN : 0;
+    switch (button) {
+        case 1: flags |= PTR_FLAGS_BUTTON1; break;
+        case 2: flags |= PTR_FLAGS_BUTTON2; break;
+        case 3: flags |= PTR_FLAGS_BUTTON3; break;
+        default: return;
+    }
+    freerdp_input_send_mouse_event(in, flags, (UINT16)x, (UINT16)y);
+}
+
+void rdpcore_scroll(RDPCore *core, int steps, int x, int y) {
+    rdpInput *in = coreInput(core); if (!in) return;
+    int delta = steps * 120;
+    UINT16 flags = PTR_FLAGS_WHEEL;
+    if (delta < 0) { flags |= PTR_FLAGS_WHEEL_NEGATIVE; delta = -delta; }
+    if (delta > 0xFF) delta = 0xFF;
+    flags |= (UINT16)(delta & 0xFF);
+    freerdp_input_send_mouse_event(in, flags, (UINT16)x, (UINT16)y);
+}
+
+void rdpcore_set_keyboard_layout(RDPCore *core, uint32_t klid) {
+    if (!core) return;
+    core->keyboardLayout = klid;
+    // Into the settings directly. rdpcore_create has already run by the time this can be
+    // called, so the copy it makes of the field always saw 0 and the layout never left.
+    if (core->context && klid)
+        freerdp_settings_set_uint32(core->context->settings, FreeRDP_KeyboardLayout, klid);
+}
+
+void rdpcore_set_auth_level(RDPCore *core, int authLevel) {
+    if (!core) return;
+    core->authLevel = authLevel;
+    if (core->context) {
+        freerdp_settings_set_bool(core->context->settings, FreeRDP_IgnoreCertificate, FALSE);
+    }
+}
+
+void rdpcore_set_gateway(RDPCore *core, const char *host, int port, int usage, bool sameCredentials,
+                         const char *user, const char *domain, const char *pass) {
+    if (!core || !core->context || !host || !host[0]) return;
+    rdpSettings *s = core->context->settings;
+    // Enables the gateway; DETECT also sets GatewayBypassLocal.
+    freerdp_set_gateway_usage_method(s, usage == 2 ? TSC_PROXY_MODE_DETECT : TSC_PROXY_MODE_DIRECT);
+    freerdp_settings_set_string(s, FreeRDP_GatewayHostname, host);
+    freerdp_settings_set_uint32(s, FreeRDP_GatewayPort, port > 0 ? (UINT32)port : 443);
+    // HTTPS first — what every current Windows gateway speaks — with RPC over HTTP as the
+    // fallback for old ones.
+    freerdp_settings_set_bool(s, FreeRDP_GatewayHttpTransport, TRUE);
+    freerdp_settings_set_bool(s, FreeRDP_GatewayRpcTransport, TRUE);
+    freerdp_settings_set_bool(s, FreeRDP_GatewayUseSameCredentials, sameCredentials ? TRUE : FALSE);
+    if (user && user[0]) freerdp_settings_set_string(s, FreeRDP_GatewayUsername, user);
+    if (domain && domain[0]) freerdp_settings_set_string(s, FreeRDP_GatewayDomain, domain);
+    if (pass && pass[0]) freerdp_settings_set_string(s, FreeRDP_GatewayPassword, pass);
+    WLog_INFO("com.mrng.core", "RD Gateway %s:%d (%s)", host, port > 0 ? port : 443,
+              usage == 2 ? "detect" : "always");
+}
+
+void rdpcore_key_unicode(RDPCore *core, uint16_t unicode, bool down) {
+    rdpInput *in = coreInput(core); if (!in) return;
+    UINT16 flags = down ? 0 : KBD_FLAGS_RELEASE;
+    freerdp_input_send_unicode_keyboard_event(in, flags, unicode);
+}
+
+void rdpcore_key_scancode(RDPCore *core, uint8_t code, bool extended, bool down) {
+    rdpInput *in = coreInput(core); if (!in) return;
+    UINT16 flags = down ? KBD_FLAGS_DOWN : KBD_FLAGS_RELEASE;
+    if (extended) flags |= KBD_FLAGS_EXTENDED;
+    freerdp_input_send_keyboard_event(in, flags, code);
+}
+
+void rdpcore_key_special(RDPCore *core, int key, bool down) {
+    rdpInput *in = coreInput(core); if (!in) return;
+    UINT8 code = 0; BOOL ext = FALSE;
+    switch (key) {
+        case RDPCORE_KEY_ENTER:     code = 0x1C; break;
+        case RDPCORE_KEY_BACKSPACE: code = 0x0E; break;
+        case RDPCORE_KEY_TAB:       code = 0x0F; break;
+        case RDPCORE_KEY_ESCAPE:    code = 0x01; break;
+        case RDPCORE_KEY_SPACE:     code = 0x39; break;
+        case RDPCORE_KEY_UP:        code = 0x48; ext = TRUE; break;
+        case RDPCORE_KEY_DOWN:      code = 0x50; ext = TRUE; break;
+        case RDPCORE_KEY_LEFT:      code = 0x4B; ext = TRUE; break;
+        case RDPCORE_KEY_RIGHT:     code = 0x4D; ext = TRUE; break;
+        case RDPCORE_KEY_DELETE:    code = 0x53; ext = TRUE; break;
+        case RDPCORE_KEY_SHIFT:     code = 0x2A; break;
+        case RDPCORE_KEY_CONTROL:   code = 0x1D; break;
+        case RDPCORE_KEY_ALT:       code = 0x38; break;
+        case RDPCORE_KEY_COMMAND:   code = 0x5B; ext = TRUE; break;
+        default: return;
+    }
+    UINT16 flags = down ? KBD_FLAGS_DOWN : KBD_FLAGS_RELEASE;
+    if (ext) flags |= KBD_FLAGS_EXTENDED;
+    freerdp_input_send_keyboard_event(in, flags, code);
+}

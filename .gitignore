@@ -1,0 +1,86 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# .NET build output
+**/bin/
+**/obj/
+artifacts/
+TestResults/
+# Downloaded/native dependency source and build output
+native/IronRDP-src/
+.cargo/
+.diplomat-*/
+.host-cliprdr-*/
+# Logs, diagnostics, generated reports
+*.log
+*.ips
+*-api.txt
+*-state.txt
+*-diagnostic.txt
+*-result.txt
+current-*.txt
+macos-native-toolchain*.txt
+ironrdp-*.txt
+diplomat-*.txt
+# Backups and archives
+*.zip
+*.patch
+*.before-*
+*.failed-*
+before-*/
+Nowy bez/
+# IDE/user files
+.vscode/
+.idea/
+*.user
+*.suo
+# Local FreeRDP source, build and installation
+/native/FreeRDP-src/
+/native/FreeRDP-build/
+/native/FreeRDP-install/
+# Local FreeRDP bridge build output
+/native/mremoteng-freerdp-bridge/build/
+/native/mremoteng-freerdp-bridge/out/
+# GhostSocket generated outputs and local state
+native/FreeRDP-build/
+native/FreeRDP-install/
+native/mremoteng-freerdp-bridge/build/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+# Swift Package Manager and Xcode generated files
+.build/
+.build-xcode/
+.swiftpm/
+DerivedData/
+*.xcresult
+# Xcode per-user and generated workspace state
+*.xcuserstate
+xcuserdata/
+GhostSocket.xcodeproj/project.xcworkspace/xcuserdata/
+# Local diagnostics
+
+# Generated SwiftPM and Xcode data
+.build/
+.build-xcode/
+.swiftpm/
+DerivedData/
+*.xcresult
+*.xcuserstate
+xcuserdata/
+*.log
+.DS_Store
+
+GhostSocket.xcodeproj/project.xcworkspace/
+
+build/
+dist/
+_security_backups/
+build.log

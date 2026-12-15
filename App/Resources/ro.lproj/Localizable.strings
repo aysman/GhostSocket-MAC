@@ -1,0 +1,493 @@
+/* Etichete picker limba */
+"Language.Auto" = "Implicit sistem";
+
+/* Toolbar / meniuri */
+"Toolbar.NewConnection" = "Conexiune noua";
+"Toolbar.NewFolder" = "Folder nou";
+"Toolbar.Save" = "Salveaza (Cmd+S)";
+"Toolbar.ExpandAll" = "Expandeaza tot";
+"Toolbar.CollapseAll" = "Restrange tot";
+"Toolbar.SortAlphabetical" = "Sorteaza alfabetic (conexiuni, apoi foldere)";
+"Toolbar.EditSelected" = "Editeaza toate proprietatile conexiunii selectate in sidebar";
+
+/* Meniuri */
+"Menu.NewFile" = "Configuratie noua...";
+"Menu.OpenFile" = "Deschide confCons.xml...";
+"Menu.CloseFile" = "Inchide configuratia";
+"Menu.NewWindow" = "Fereastra noua";
+"Menu.CloseTab" = "Inchide tab-ul";
+"Menu.CloseWindow" = "Inchide fereastra";
+"Menu.ImportRoyalTS" = "Importa document Royal TS...";
+"Import.RoyalPrompt" = "Alege un document Royal TS (.rtsz)";
+"Import.DoneTitle" = "Import terminat";
+"Import.DoneBody" = "Am importat %1$d conexiune(i) din \"%2$@\".";
+"Import.NoPasswordNote" = "%d parola(e) nu au fost importate: Royal TS le tine criptate cu cheia documentului.";
+"Import.SkippedNote" = "Sarite, fara echivalent in mRemoteNG: %@.";
+"Import.FailedTitle" = "Importul a esuat";
+"Menu.Save" = "Salveaza";
+"NewDoc.Prompt" = "Alege unde salvezi configuratia noua.";
+"NewDoc.FailedTitle" = "Nu am putut crea configuratia";
+"Error.SaveFailed" = "Salvare esuata: %@";
+"Menu.ZoomIn" = "Mareste textul terminalului";
+"Menu.ZoomOut" = "Micsoreaza textul terminalului";
+"Menu.Appearance" = "Aspect";
+"Menu.ExternalTools" = "Unelte externe";
+
+/* Setari */
+"Settings.Title" = "Setari";
+"Settings.Appearance" = "Aspect";
+"Settings.Tools" = "Unelte externe";
+"Settings.Language" = "Limba";
+"Settings.UIFontSize" = "Marime text interfata: %d";
+"Settings.TerminalFontSize" = "Marime text terminal: %d";
+"Settings.NetworkSyntaxHighlighting" = "Network CLI syntax highlighting";
+"Settings.NetworkSyntaxHighlightingNote" = "Colorizes IP addresses, interfaces (Cisco, Fortinet, Check Point, Palo Alto), UP/DOWN states, and MAC addresses using the active terminal theme.";
+"Settings.TerminalTheme" = "Tema terminal";
+"Settings.Scrollback" = "Scrollback terminal";
+"Settings.ScrollbackLines" = "%@ linii";
+"Settings.ScrollbackNote" = "Cat istoric tine un terminal. Se aplica si tab-urilor deschise; mai multe linii inseamna mai multa memorie.";
+"Settings.RowHeight" = "Inaltime rand: %d";
+"Settings.ShowProtocol" = "Arata tip protocol (RDP/SSH) in lista";
+"Settings.CloseTabOnDisconnect" = "Inchide tab-ul la deconectare (RDP)";
+"Settings.RestoreSessions" = "Redeschide conexiunile din sesiunea anterioara la pornire";
+"Settings.Autosave" = "Salveaza automat modificarile";
+"Settings.AutosaveOff" = "Oprit";
+"Settings.AutosaveMinutes" = "La %d min";
+"Settings.AutosaveNote" = "Scrie configuratia singur cat timp are modificari nesalvate, ca inchiderea unei ferestre sau iesirea din app sa nu le poata pierde. Backup-ul din folderul backups se face in continuare o data per fisier deschis, inainte de prima salvare.";
+"Settings.BackupKeep" = "Copii de siguranta pastrate";
+"Settings.BackupKeepOff" = "Fara backup";
+"Settings.BackupKeepCount" = "%d copii";
+"Settings.BackupKeepNote" = "Fiecare salvare copiaza intai fisierul in folderul backups de langa el, apoi sterge copiile cele mai vechi peste numarul asta — la fel ca mRemoteNG pe Windows, care pastreaza 10. Cu salvarea automata pornita, istoricul se intinde cam cat numarul asta inmultit cu intervalul, deci creste-l daca vrei mai mult. Oprit inseamna ca nu se mai fac copii noi; cele existente raman pe loc.";
+"Settings.RestoreWindows" = "Redeschide aceleasi fisiere de configuratie la pornire";
+"Settings.RestoreWindowsNote" = "Cate o fereastra per fisier, cum au ramas. Debifat, pornesti cu o singura fereastra.";
+"Settings.DiagnosticLogging" = "Log de diagnostic (RDP)";
+"Settings.DiagnosticLoggingNote" = "Scrie in ~/Library/Logs/GhostSocket/GhostSocket.log";
+"Settings.RevealLog" = "Arata in Finder";
+"Settings.ShowPasswordPlain" = "Arata parola in clar in status bar";
+"Settings.MasterPassword" = "Parola master";
+"Settings.MasterPasswordDefault" = "implicita (publica)";
+"Settings.MasterPasswordCustom" = "proprie";
+"Settings.MasterPasswordChange" = "Schimba...";
+"Settings.MasterPasswordNote" = "Cu ea sunt criptate parolele salvate. Passphrase-ul implicit al mRemoteNG e public, deci cu el oricine are fisierul poate citi toate parolele. Se aplica fisierului deschis; salveaza ca sa fie scrisa pe disc.";
+"Settings.MasterPasswordFor" = "Se aplica la %@ — fereastra din fata.";
+"Unlock.Title" = "Fisierul e protejat";
+"Unlock.Body" = "%@ e criptat cu o parola master. Pana nu o introduci, conexiunile nu au parole utilizabile.";
+"Unlock.Wrong" = "Parola gresita.";
+"Unlock.Remember" = "Tine minte in keychain";
+"Unlock.Action" = "Deblocheaza";
+"Master.ChangeTitle" = "Schimba parola master";
+"Master.ChangeBody" = "Toate parolele salvate se recripteaza cu noul passphrase, iar mRemoteNG pe Windows o va cere si el. Daca o pierzi, parolele nu mai pot fi recuperate.";
+"Master.New" = "Parola noua";
+"Master.Confirm" = "Confirma";
+"Master.Mismatch" = "Cele doua nu coincid.";
+"Master.Apply" = "Schimba";
+"Master.Remove" = "Scoate protectia";
+"Settings.SharedFolder" = "Folder partajat (RDP)";
+"Settings.SharedFolderNone" = "niciunul";
+"Settings.SharedFolderChoose" = "Alege...";
+"Settings.SharedFolderClear" = "Sterge";
+"Settings.SharedFolderNote" = "Apare in sesiune ca disc sub \\\\tsclient, cu citire si scriere din ambele parti. Cat timp e gol nu se partajeaza nimic. Se aplica la sesiunile deschise dupa modificare.";
+"Settings.LanguagePicker" = "Limba interfetei";
+"Settings.LanguageNote" = "Unele etichete se vor actualiza la urmatoarea redesenare.";
+"Settings.ToolsMacros" = "Macro-uri disponibile: %Host% %Username% %Port% %Password% %Domain% %Name%";
+"Settings.ToolNamePlaceholder" = "Nume";
+"Settings.ToolCommandPlaceholder" = "Comanda (ex: ping -c 5 %Host%)";
+"Settings.ToolDelete" = "Sterge";
+"Settings.ToolAdd" = "Adauga unealta";
+
+/* Meniu contextual */
+"Context.Edit" = "Editeaza...";
+"Context.Connect" = "Conecteaza";
+"Context.SFTP" = "Transfer fisiere (SFTP)";
+"Context.ExternalToolsSubmenu" = "Unelte externe";
+"Context.NewConnectionHere" = "Conexiune noua aici";
+"Context.NewFolderHere" = "Folder nou aici";
+"Context.Duplicate" = "Duplica";
+"Context.Delete" = "Sterge";
+"Context.Reconnect" = "Reconecteaza";
+"Context.Disconnect" = "Deconecteaza";
+"Context.SendCtrlAltDel" = "Trimite Ctrl+Alt+Del";
+"Context.RenameTab" = "Redenumeste tab...";
+"Context.DuplicateTab" = "Duplica tab";
+"Context.CopyPassword" = "Copiaza parola";
+"Context.EditConnection" = "Editeaza conexiunea...";
+"Context.RevealInSidebar" = "GO TO IN SIDEBAR";
+
+/* Cautare sidebar */
+"Search.Placeholder" = "Cauta conexiuni";
+
+/* Placeholdere */
+"Placeholder.NoFile" = "Niciun fisier incarcat";
+"Placeholder.SelectConnection" = "Selecteaza o conexiune din arbore";
+"Placeholder.SelectToEdit" = "Selecteaza o conexiune ca s-o editezi";
+
+/* Status bar */
+"StatusBar.NoSelection" = "Nicio conexiune selectata";
+"StatusBar.Host" = "Host";
+"StatusBar.User" = "User";
+"StatusBar.Domain" = "Domeniu";
+"StatusBar.InheritedHint" = "Mostenit de la folder — scoate bifa de mostenire din editor ca sa il setezi aici.";
+"StatusBar.Pass" = "Pass";
+"StatusBar.Copied" = "%@ copiat";
+"StatusBar.CopyHint" = "Copiaza %@";
+"StatusBar.Elements" = "%d el.";
+
+/* Editor */
+"Editor.Category.General" = "General";
+"Editor.Category.Connection" = "Conexiune";
+"Editor.Category.Credentials" = "Credentiale";
+"Editor.Category.Appearance" = "Aspect";
+"Editor.Category.Advanced" = "Avansat";
+"Editor.FolderSettings" = "Setari folder";
+"Editor.ConnectionSettings" = "Setari conexiune";
+"Editor.Discard" = "Renunta";
+"Editor.ApplyClose" = "Aplica si inchide";
+"Editor.Field.Name" = "Nume";
+"Editor.Field.Description" = "Descriere";
+"Editor.Field.Icon" = "Iconita";
+"Editor.Field.Protocol" = "Protocol";
+"Editor.Field.Port" = "Port";
+"Editor.Field.Host" = "Host";
+"Editor.Field.JumpHost" = "Salt prin";
+"Editor.JumpHost.Direct" = "Conectare directa";
+"Editor.JumpHostNone" = "Se conecteaza direct la hostul de mai sus.";
+"Editor.JumpHostMissing" = "Saltul ales nu mai exista in fisier, asa ca se conecteaza direct.";
+"Editor.JumpHostChain" = "Traseu: %@";
+"Editor.Field.Panel" = "Panel";
+"Editor.Field.RedirectDiskDrives" = "Partajeaza folder (disk redirect)";
+"Editor.Field.SharedFolder" = "Folder";
+"Editor.RedirectDiskDrivesFallback" = "Fara folder pe conexiune — se foloseste %@ din Setari.";
+"Editor.RedirectDiskDrivesFolder" = "Partajeaza %@ cu aceasta conexiune, ca disc sub \\\\tsclient.";
+"Editor.RedirectDiskDrivesNoFolder" = "Niciun folder ales inca — alege-l in Setari, altfel nu se partajeaza nimic.";
+"Editor.Field.Username" = "Utilizator";
+"Editor.Field.Domain" = "Domeniu";
+"Editor.Field.Password" = "Parola";
+"Editor.ContainerNote" = "Folderele nu au conexiune proprie. Aceste setari se mostenesc de copii.";
+"Editor.ItemsCount" = "%d elemente";
+"Editor.AdvancedNote" = "Atributele brute ale nodului (read-only pentru moment).";
+"Editor.CopyPassword" = "Copiaza parola";
+"Editor.PastePassword" = "Lipeste parola";
+"Editor.ShowPassword" = "Arata parola";
+"Editor.HidePassword" = "Ascunde parola";
+"Editor.Inherit" = "Mosteneste";
+"Editor.InheritHelp" = "Foloseste valoarea din folderul parinte";
+"Editor.InheritNoParent" = "Nu exista folder parinte de la care sa mosteneasca";
+
+/* Conexiune / salvare */
+"Connection.NewConnectionName" = "Conexiune noua";
+"Connection.NewFolderName" = "Folder nou";
+"Connection.CopyNameFormat" = "%@ copie";
+"Connection.CopyNameNumberedFormat" = "%@ copie %d";
+"Connection.SaveButton" = "Salveaza modificarile";
+"Connection.Saved" = "Salvat";
+"Connection.Connect" = "Conecteaza";
+"Connection.Element" = "%d element";
+"Connection.Elements" = "%d elemente";
+
+/* Dialog stergere */
+"Delete.Title" = "Stergi \"%@\"?";
+"Delete.Folder" = "Folderul si tot continutul vor fi sterse (nesalvat pana la Salvare).";
+"Delete.Connection" = "Conexiunea va fi stearsa.";
+"Delete.Confirm" = "Sterge";
+"Delete.Cancel" = "Anuleaza";
+"Quit.Title" = "Inchizi GhostSocket?";
+"Quit.BodySessions" = "%d conexiune(i) sunt inca deschise si vor fi deconectate.";
+"Quit.BodyUnsaved" = "Configuratia are modificari nesalvate.";
+"Quit.BodyBoth" = "%d conexiune(i) sunt inca deschise, iar configuratia are modificari nesalvate.";
+"Quit.Confirm" = "Inchide";
+"Quit.SaveAndQuit" = "Salveaza si inchide";
+"Status.ReconnectingLegacyGraphics" = "Server mai vechi — reconectare fara pipeline-ul grafic...";
+"CloseWindow.Title" = "Inchizi fereastra?";
+"CloseWindow.BodySessions" = "%d conexiune(i) sunt deschise in aceasta fereastra si vor fi deconectate.";
+"CloseWindow.BodyUnsaved" = "Configuratia din aceasta fereastra are modificari nesalvate.";
+"CloseWindow.BodyBoth" = "%d conexiune(i) sunt deschise in aceasta fereastra, iar configuratia are modificari nesalvate.";
+"CloseWindow.Confirm" = "Inchide";
+"CloseWindow.SaveAndClose" = "Salveaza si inchide";
+
+/* Erori / incarcare */
+"Error.ParseFailed" = "Nu am putut parsa: %@";
+"Error.CustomMaster" = "Fisierul foloseste o parola master proprie (neimplementat inca).";
+"Error.NotImplemented" = "Protocol nesuportat: %@";
+"Error.ExternalAppPending" = "Aplicatie externa (IntApp) urmeaza.";
+
+/* Dialog rename tab */
+"Rename.Title" = "Redenumeste tab";
+
+/* Tip folder/conexiune */
+"Type.Folder" = "Folder";
+"Type.Connection" = "Conexiune";
+
+/* Meniuri About / Help */
+"Menu.About" = "Despre GhostSocket";
+"Menu.CheckForUpdates" = "Caută actualizări…";
+"Menu.HelpWindow" = "Ajutor GhostSocket";
+"Menu.ViewOnGitHub" = "Vezi sursa pe GitHub";
+"Menu.ReportIssue" = "Raporteaza o problema...";
+"Menu.EmailAuthor" = "Trimite email autorului";
+
+/* Fereastra Help */
+"Help.WindowTitle" = "Ajutor GhostSocket";
+"Help.Tagline" = "Client nativ macOS multi-protocol pentru conexiuni remote";
+"Help.WhatIs.Title" = "Ce este GhostSocket?";
+"Help.WhatIs.Body" = "Un manager cu tab-uri pentru conexiuni remote pe macOS care importa direct fisierul confCons.xml din mRemoteNG — inclusiv parolele criptate, arborele de foldere, mostenirea atributelor si panel-urile. Embed-uieste sesiuni SSH, Telnet, SFTP, RDP si HTTP/HTTPS direct in tab-uri, fara sa fie nevoie de un terminal sau client RDP separat.";
+"Help.GettingStarted.Title" = "Cum incepi";
+"Help.GettingStarted.Body" = "La prima pornire app-ul e gol. Fisier > Configuratie noua... (Cmd+N) creeaza un confCons.xml proaspat, sau Fisier > Deschide confCons.xml... (Cmd+O) incarca unul existent (al tau sau exportat din mRemoteNG pe Windows). La urmatoarea pornire app-ul redeschide automat acelasi fisier. Fisier > Inchide configuratia (Cmd+Shift+W) sterge totul.";
+"Help.Connecting.Title" = "Conectare la un host";
+"Help.Connecting.Body" = "Dublu-click pe o conexiune in sidebar o deschide intr-un tab nou. Sesiunile raman vii la schimbarea tab-urilor — procesul ssh/RDP din spate nu reporneste. Click-dreapta pe o conexiune SSH pentru actiuni suplimentare: transfer SFTP, unelte externe, reconectare, trimite Ctrl+Alt+Del (pentru RDP), copiere parola.";
+"Help.Editing.Title" = "Editare conexiuni";
+"Help.Editing.Body" = "Click-dreapta pe o conexiune > Editeaza..., sau selecteaz-o si apasa iconita slider din toolbar. Editorul e un modal stil Royal TSX cu categorii in stanga (General / Conexiune / Credentiale / Aspect / Avansat) si formular in dreapta. Aplica salveaza modificarile, Renunta le anuleaza. In josul arborelui apare un status bar cu host / user / parola al nodului curent — click pe orice rand copiaza valoarea.";
+"Help.Shortcuts.Title" = "Scurtaturi tastatura";
+"Help.Shortcuts.Body" = "Cmd+N — Configuratie noua\nCmd+O — Deschide configuratie\nCmd+Shift+W — Inchide configuratie\nCmd+S — Salveaza\nCmd+= / Cmd+- — Zoom terminal\nCmd+, — Setari\nEnter — Editeaza conexiunea selectata\nDublu-click — Deschide conexiunea in tab nou";
+"Help.Tips.Title" = "Sfaturi";
+"Help.Tips.Body" = "• Trage conexiuni si foldere pentru reordonare. Da drop pe un folder pentru a muta nodul inauntru.\n• Foloseste campul de cautare din sidebar pentru a filtra dupa nume, host, protocol sau descriere.\n• Panel-urile (bara de tab-uri de sus) grupeaza conexiunile — seteaza atributul Panel pe o conexiune ca s-o pui in alt grup.\n• O parola salvata e tastata pentru tine cand SSH o cere, o singura data, si doar cat timp sesiunea se autentifica. Nu trebuie instalat nimic pentru asta.\n• Fiecare salvare creeaza un backup cu timestamp in backups/ langa confCons.xml — nu poti pierde date din greseala.";
+"Help.Limitations.Title" = "Limitari cunoscute";
+"Help.Limitations.Body" = "• FullFileEncryption=true (criptare integrala a XML-ului) nu e inca suportata.\n• Versiunile de schema mai noi de 2.6 nu au fost testate.\n• Redirect clipboard imagine RDP, redirect drive / sunet si vizibilitate cursor remote nu sunt implementate.\n• VNC si IntApp (lansare aplicatie externa) sunt planificate dar neimplementate.";
+"Help.MoreInfo" = "Mai multe informatii";
+"Help.OpenIssue" = "Raporteaza un bug sau cere o functie";
+"Help.Email" = "Trimite email autorului: aysman@interia.pl";
+
+/* Cursor blink + tab title (v0.3) */
+"Settings.CursorBlink" = "Blink cursor";
+"Settings.UpdateTabTitleFromTerminal" = "Actualizeaza titlul tab-ului din terminal (OSC 0/1/2)";
+"Blink.Off" = "Oprit";
+"Blink.Slow" = "Lent";
+"Blink.Medium" = "Mediu";
+"Blink.Fast" = "Rapid";
+
+/* Security: master password change failures, certificate trust */
+"Master.FailedTitle" = "Parola master nu a fost schimbata";
+"Master.FailedUnreadable" = "%d parola/parole stocate nu au putut fi decriptate cu parola curenta, deci nu pot fi recriptate cu cea noua. Nu s-a schimbat nimic — o schimbare oricum ar fi facut acele parole nerecuperabile.";
+"Master.FailedEncrypt" = "O parola nu a putut fi criptata, deci nu s-a schimbat nimic.";
+"Error.EncryptionFailed" = "continutul nu a putut fi criptat";
+"Cert.Title" = "Certificatul pentru %@ nu poate fi verificat";
+"Cert.Body" = "Serverul a prezentat un certificat in care sistemul nu are incredere — normal pentru un echipament cu certificat self-signed, dar la fel arata si o conexiune interceptata.
+
+Amprenta SHA-256:
+%@
+
+Daca ai incredere, exact acest certificat este retinut pentru acest host. Vei fi intrebat din nou daca se schimba vreodata.";
+"Cert.Trust" = "Am incredere";
+
+/* Terminal: Option as Meta (issue #9 — AltGr layouts) */
+"Settings.OptionAsMeta" = "Foloseste Option ca tasta Meta";
+"Settings.OptionAsMetaNote" = "Dezactivat, Option compune caractere asa cum intentioneaza aranjamentul tau de tastatura — necesar pe aranjamentele unde Option scrie @, [, { si companie. Activat, Option+tasta trimite un prefix ESC, adica ce numesc Emacs si readline Meta. Option+sageata sare peste cuvant in ambele cazuri.";
+
+/* Context menu: move / copy to a folder */
+"Context.MoveTo" = "Muta in";
+"Context.CopyTo" = "Copiaza in";
+"Context.MoveHere" = "Muta aici";
+"Context.CopyHere" = "Copiaza aici";
+"Context.MoveToRoot" = "Muta in radacina";
+"Context.CopyToRoot" = "Copiaza in radacina";
+
+/* What's new */
+"Menu.WhatsNew" = "Ce e nou";
+"WhatsNew.Title" = "Ce e nou";
+"WhatsNew.Running" = "Instalat: %@ (build %@)";
+"WhatsNew.Installed" = "instalata";
+"WhatsNew.Loading" = "Se aduc notele de lansare...";
+"WhatsNew.Unavailable" = "Notele de lansare nu au putut fi aduse. Ele stau pe GitHub si e nevoie de conexiune ca sa ajungi la ele, deci de obicei e o retea care lipseste, nu ceva stricat in aplicatie.";
+"WhatsNew.OpenReleases" = "Deschide versiunile pe GitHub";
+"WhatsNew.Retry" = "Incearca din nou";
+"WhatsNew.OpenOnGitHub" = "Citeste pe GitHub";
+"Settings.ShowWhatsNew" = "Arata ce e nou dupa un update";
+"Settings.ShowWhatsNewNote" = "Deschide notele de lansare o singura data, la prima pornire a unei versiuni proaspat instalate. Niciodata la o instalare noua, fiindca nu are fata de ce sa fie nou, si niciodata de doua ori pentru acelasi build.";
+
+/* RDP: scancode typing */
+"Settings.ScancodeTyping" = "Trimite tastele ca pozitii (RDP)";
+"Settings.ScancodeTypingNote" = "Programele de consola care citesc tastele brut — printre ele powershell.exe — nu primesc nimic cand tastele ajung ca si caractere, de-aia acolo nu se scria nimic desi in cmd.exe mergea. Trimiterea pozitiilor rezolva asta, iar aranjamentul de tastatura al Mac-ului e anuntat serverului ca sa fie citite corect. Opreste-o daca o sesiune incepe sa scrie alte caractere, adica serverul nu a putut potrivi aranjamentul.";
+
+/* Files copied in a remote session and pasted in the Finder */
+"RemoteFiles.Copying" = "Se copiaza „%@” de pe calculatorul remote";
+"RemoteFiles.Progress" = "%1$@ din %2$@ · %3$@/s · mai e cam %4$@";
+"RemoteFiles.ProgressShort" = "%1$@ din %2$@";
+"RemoteFiles.Cancel" = "Anuleaza";
+"RemoteFiles.Close" = "Inchide";
+"RemoteFiles.Failed" = "Nu s-a putut copia „%@” de pe calculatorul remote";
+"RemoteFiles.Error.Refused" = "Windows nu a dat fisierul. De obicei il tine deschis alt program — o baza de date in uz, de exemplu — sau intre timp s-a copiat altceva acolo.";
+"RemoteFiles.Error.SessionGone" = "Sesiunea din care s-a copiat fisierul e inchisa.";
+"RemoteFiles.Error.Timeout" = "Calculatorul remote nu mai raspunde.";
+"RemoteFiles.Error.IO" = "Fisierul nu a putut fi scris pe acest Mac.";
+"Keyboard.Closest" = "Tastatura: „%@” nu are un echivalent exact in Windows, asa ca tastarea se potriveste caracter cu caracter pe cel mai apropiat layout — putinele caractere pe care nu le are pleaca drept simboluri simple.";
+"Keyboard.Unknown" = "Tastatura: „%@” nu e recunoscuta, asa ca tastarea se trimite ca simboluri — programele de consola, ca PowerShell, le ignora. ABC sau U.S. merg peste tot.";
+"Settings.OptionSendsAlt" = "Tasta Option trimite Alt (RDP)";
+"Settings.OptionSendsAltNote" = "Simbolurile pe care layout-ul Mac le scrie cu Option, ca @ sau [, ajung oricum ca atare. Opreste optiunea daca nu vrei ca Option sa ajunga niciodata in Windows ca Alt.";
+"Settings.CommandAsCtrl" = "Command functioneaza ca Ctrl (RDP)";
+"Settings.CommandAsCtrl.Both" = "Ambele taste Command";
+"Settings.CommandAsCtrl.Left" = "Doar Command stanga";
+"Settings.CommandAsCtrl.Right" = "Doar Command dreapta";
+"Settings.CommandAsCtrlNote" = "⌘C, ⌘V si celelalte ajung in Windows ca Ctrl+C si Ctrl+V. Cu o singura tasta aleasa, cealalta tasta Command ramane a Mac-ului si nu scrie nimic in sesiune. Ctrl+Option+Delete trimite Ctrl+Alt+Del.";
+"Editor.Gateway" = "Remote Desktop Gateway";
+"Editor.Field.GatewayUsage" = "Folosire";
+"Editor.Gateway.Never" = "Niciodata";
+"Editor.Gateway.Always" = "Intotdeauna";
+"Editor.Gateway.Detect" = "Detectare";
+"Editor.Field.GatewayHost" = "Gateway";
+"Editor.Field.GatewayCredentials" = "Autentificare";
+"Editor.Gateway.SameCredentials" = "Aceleasi ca ale conexiunii";
+"Editor.Gateway.SeparateCredentials" = "Separate";
+"Editor.GatewayHint" = "Host-ul poate avea si port (gateway.example.com:8443); altfel 443. Ca toate conexiunile dintr-un folder sa treaca prin acelasi gateway, seteaza-l pe folder si lasa conexiunile sa mosteneasca.";
+"Gateway.MessageTitle" = "Mesaj de la Remote Desktop Gateway — %@";
+"Gateway.Accept" = "Accept";
+"Gateway.Decline" = "Refuz";
+"Gateway.OK" = "OK";
+"Menu.ImportRDP" = "Importa fisiere RDP…";
+"Import.RDPPrompt" = "Alege fisierele .rdp de importat";
+"Import.RDPDoneTitle" = "Importul RDP s-a terminat";
+"Import.RDPDoneBodyFolder" = "%1$d din %2$d fisiere importate in „%3$@”.";
+"Import.RDPDoneBodyRoot" = "%1$d din %2$d fisiere importate la radacina arborelui.";
+"Import.RDPPasswordNote" = "Parolele salvate nu se preiau: un fisier .rdp le tine criptate pentru contul Windows care l-a salvat.";
+"Import.RDPFailedNote" = "Neimportate:";
+"Import.RDPUnreadable" = "%@ — nu a putut fi citit";
+"Import.RDPNoAddress" = "%@ — nu are calculatorul la care sa se conecteze";
+"RDPOpen.Title" = "Conectare la %@";
+"RDPOpen.FromFile" = "Din „%@”.";
+"RDPOpen.FromLink" = "Dintr-un link rdp://.";
+"RDPOpen.NotSaved" = "Conexiunea nu se adauga in configuratie. File › Importa fisiere RDP o pastreaza.";
+"RDPOpen.Connect" = "Conectare";
+"RDPOpen.FailedTitle" = "Conexiunea nu poate fi deschisa";
+"RDPOpen.Unreadable" = "„%@” nu a putut fi citit.";
+"RDPOpen.NoAddress" = "„%@” nu spune la ce calculator sa se conecteze.";
+"Menu.HideTabBars" = "Ascunde barele de taburi";
+"Menu.ShowTabBars" = "Arata barele de taburi";
+"Menu.NextTab" = "Tabul urmator";
+"Menu.PreviousTab" = "Tabul anterior";
+"Settings.CommandWClosesTab" = "⌘W inchide tabul";
+"Settings.CommandWClosesTabNote" = "Oprit: intr-o sesiune RDP, ⌘W ajunge in Windows ca Ctrl+W, iar tabul se inchide din butonul lui sau din meniul File.";
+"Settings.FullScreenMenuBar" = "Bara de meniu in full screen";
+"Settings.FullScreenMenuBar.System" = "Cum o arata macOS";
+"Settings.FullScreenMenuBar.Delayed" = "Dupa 3 secunde la marginea de sus";
+"Settings.FullScreenMenuBar.Immersive" = "Niciodata (⌃⌘F iese din full screen)";
+"Settings.FullScreenMenuBarNote" = "In full screen, sidebar-ul, toolbar-ul si barele de taburi fac loc sesiunii; ⇧⌘] si ⇧⌘[ trec de la un tab la altul, ⌥⌘T aduce barele de taburi inapoi. Cu bara de meniu tinuta deoparte, partea de sus a desktopului remote se poate folosi fara ca ea sa coboare peste.";
+"RemoteFiles.Disabled.Title" = "Permite-i lui GhostSocket sa lipeasca fisiere in Finder";
+"RemoteFiles.Disabled.Body" = "Fisierele copiate intr-o sesiune Windows ajung in Finder printr-un file provider, pe care macOS il tine oprit pana il permiti: System Settings › General › Login Items & Extensions › File Providers › GhostSocket. Dupa ce e pornit, copiaza din nou fisierele in Windows si lipeste-le in Finder.";
+"RemoteFiles.Disabled.Open" = "Deschide System Settings";
+"RemoteFiles.Disabled.Later" = "Mai tarziu";
+"Editor.Display" = "Afisare";
+"Editor.Field.Resolution" = "Rezolutie";
+"Editor.Resolution.FitToWindow" = "Potrivit ferestrei";
+"Editor.Resolution.SmartSize" = "Smart size";
+"Editor.Resolution.Fullscreen" = "Ecran complet";
+"Editor.Field.AutomaticResize" = "Urmeaza fereastra cand e redimensionata";
+"Editor.ResolutionHint" = "Potrivit ferestrei: desktopul ia marimea tabului. Smart size: marimea tabului la conectare, scalata dupa aceea. Ecran complet: rezolutia ecranului, scalata in tab si 1:1 in full screen. O marime fixa se scaleaza in tab.";
+"Settings.OptimizeForRetina" = "Optimizeaza RDP pentru Retina";
+"Settings.OptimizeForRetinaNote" = "Pornit: desktopul remote primeste fiecare pixel al unui ecran Retina, iar Windows isi scaleaza interfata pe masura. Oprit: ruleaza la marimea in puncte — un sfert din pixeli de trimis si totul desenat mai mare. Se aplica sesiunilor deschise de acum incolo.";
+"Settings.Interpolation" = "Imaginea RDP scalata";
+"Settings.Interpolation.Automatic" = "Automat";
+"Settings.Interpolation.Smooth" = "Fina";
+"Settings.Interpolation.Sharp" = "Pixeli exacti";
+"Settings.InterpolationNote" = "Conteaza doar cand desktopul e desenat la alta marime decat soseste — smart size, o rezolutie fixa sau optimizarea Retina oprita.";
+"RDP.Disconnected" = "Deconectat.";
+"RDP.Reconnecting" = "Conexiunea la %@ a cazut — se reconecteaza…";
+"RDP.ReconnectingAttempt" = "Reconectare la %@ — incercarea %d din %d…";
+"RDP.Reason.ByAdmin" = "Sesiunea a fost incheiata de pe server, de un administrator sau de o unealta de administrare.";
+"RDP.Reason.LoggedOffByAdmin" = "Ai fost delogat din Windows de pe server, de un administrator sau de o unealta de administrare.";
+"RDP.Reason.IdleTimeout" = "Serverul a incheiat sesiunea dupa ce a stat inactiva cat permite politica lui.";
+"RDP.Reason.LogonTimeout" = "Serverul nu a mai asteptat sa se termine autentificarea.";
+"RDP.Reason.TakenOver" = "Altcineva s-a conectat la aceasta sesiune Windows, asa ca a trecut la el.";
+"RDP.Reason.Denied" = "Serverul a refuzat conexiunea.";
+"RDP.Reason.NoRights" = "Contul nu are voie sa se autentifice prin Remote Desktop pe acel calculator.";
+"RDP.Reason.FreshCredentials" = "Serverul vrea parola tastata din nou, nu credentiale salvate.";
+"RDP.Reason.DisconnectedInside" = "Sesiunea a fost deconectata din Windows. Ruleaza in continuare acolo — reconecteaza-te ca s-o reiei.";
+"RDP.Reason.SignedOut" = "Te-ai delogat din Windows.";
+"RDP.Reason.BadCredentials" = "Autentificarea a esuat: userul sau parola nu au fost acceptate.";
+"RDP.Reason.PasswordExpired" = "Parola a expirat si trebuie schimbata inainte de autentificare.";
+"RDP.Reason.AccountBlocked" = "Contul e dezactivat, blocat sau restrictionat.";
+"RDP.Reason.HostNotFound" = "Numele host-ului nu a putut fi gasit.";
+"RDP.Reason.Unreachable" = "Calculatorul nu a raspuns pe portul de Remote Desktop — e oprit sau il blocheaza un firewall.";
+"RDP.Reason.TLS" = "Conexiunea securizata cu calculatorul nu a putut fi stabilita.";
+"RDP.Reason.Closed" = "Serverul a inchis sesiunea.";
+"Context.ConnectionInfo" = "Informatii conexiune…";
+"Info.Title" = "Informatii conexiune — %@";
+"Info.Copy" = "Copiaza";
+"Info.Computer" = "Calculator";
+"Info.State" = "Stare";
+"Info.NotConnected" = "Neconectat";
+"Info.Gateway" = "Gateway";
+"Info.Desktop" = "Desktop";
+"Info.Graphics" = "Grafica";
+"Info.GraphicsPipeline" = "Graphics pipeline (H.264 / RemoteFX)";
+"Info.GraphicsLegacy" = "Actualizari bitmap clasice";
+"Info.Keyboard" = "Tastatura";
+"Info.KeyboardCharacters" = "Niciun layout anuntat — tastarea pleaca ca simboluri";
+"Info.RoundTrip" = "Round trip";
+"Info.RoundTripValue" = "%d ms (minim %d ms)";
+"Info.Bandwidth" = "Latime de banda";
+"Info.NotReported" = "Serverul nu l-a raportat inca";
+"Info.Received" = "Primit";
+"Info.Sent" = "Trimis";
+"Info.Frames" = "Cadre";
+"Info.FramesValue" = "%.0f pe secunda";
+"Info.ConnectedFor" = "Conectat de";
+"Preview.Nothing" = "Nimic de aratat inca";
+"Error.FileLocked" = "Fisierul e criptat in intregime. Introdu parola master ca sa-l deschizi.";
+"Error.ExternalAppNone" = "Conexiunea de tip aplicatie externa nu numeste niciun tool. Alege unul in setarile conexiunii (Conexiune › Aplicatie externa).";
+"Error.ExternalAppMissing" = "Nu exista niciun tool extern numit „%@”. Adauga unul cu acest nume in Setari › Unelte externe sau alege altul in setarile conexiunii.";
+"Editor.Field.ExternalApp" = "Aplicatie externa";
+"Editor.ExternalAppNone" = "Niciuna";
+"Editor.ExternalAppHint" = "Ruleaza acel tool extern (Setari › Unelte externe) cu host-ul, userul, portul si parola conexiunii, intr-un tab de terminal. Numele se potriveste ca in mRemoteNG, deci un fisier de pe Windows merge din nou de indata ce exista aici un tool cu acelasi nume.";
+"Settings.TabHoverPreview" = "Preview live cand cursorul sta pe un tab";
+"Settings.TabHoverPreviewNote" = "Arata o imagine mica, live, a unui tab care nu e pe ecran, dupa ce cursorul sta putin pe el. Nu ia niciodata tastatura sau click-ul.";
+
+// Terminal context menu
+"Terminal.Context.Copy" = "Copiază";
+"Terminal.Context.Paste" = "Lipește";
+"Terminal.Context.CopyAll" = "Copiază tot";
+"Terminal.Context.ClearScrollback" = "Șterge istoricul de derulare";
+"Terminal.Context.ClearScreen" = "Șterge ecranul";
+"Terminal.Context.ClearAll" = "Șterge tot";
+
+// Direct clipboard file transfer policy
+"DirectTransfer.Blocked.Title" = "Transferul direct prin clipboard a fost blocat";
+"DirectTransfer.Blocked.Body" = "%@\n\nLimite pentru transferul direct prin clipboard:\n• Dimensiune maximă per fișier: %@\n• Număr maxim de fișiere: %d\n• Dimensiune totală maximă: %@\n• Doar fișiere obișnuite (fără foldere sau legături simbolice)\n\n%@";
+"DirectTransfer.Blocked.SharedActive" = "În locul copierii prin clipboard, transferă fișierele prin folderul partajat redirecționat (%@), disponibil în sesiunea Windows sub \\\\tsclient\\.";
+"DirectTransfer.Blocked.SharedInactive" = "În locul copierii prin clipboard, folosește un folder partajat redirecționat: alege unul în Settings › Shared folder și activează redirecționarea discurilor în proprietățile conexiunii.";
+"DirectTransfer.Blocked.OK" = "OK";
+
+// Session termination diagnostics
+"Termination.SSH.ExitCodeDetail" = "Procesul SSH s-a încheiat cu codul %d.";
+"Termination.SSH.Normal.Title" = "Sesiune SSH încheiată";
+"Termination.SSH.Normal.Body" = "Shell-ul la distanță s-a închis normal.";
+"Termination.SSH.AuthFailed.Title" = "Autentificare SSH eșuată";
+"Termination.SSH.AuthFailed.Body" = "Serverul SSH a respins utilizatorul, parola sau cheia SSH. Verifică datele de autentificare.";
+"Termination.SSH.TooManyAuth.Body" = "Serverul SSH a respins credențialele sau cheile după prea multe încercări.";
+"Termination.SSH.HostNotFound.Title" = "Gazda SSH nu a fost găsită";
+"Termination.SSH.HostNotFound.Body" = "Numele gazdei SSH nu a putut fi rezolvat. Verifică DNS și conexiunea VPN.";
+"Termination.SSH.ConnectionRefused.Title" = "Conexiune SSH refuzată";
+"Termination.SSH.ConnectionRefused.Body" = "Gazda răspunde, dar serviciul SSH a refuzat conexiunea. Verifică portul și serviciul SSH.";
+"Termination.SSH.Timeout.Title" = "Conexiunea SSH a expirat";
+"Termination.SSH.Timeout.Body" = "Serverul SSH nu a răspuns la timp. Verifică disponibilitatea gazdei și VPN-ul.";
+"Termination.SSH.NetworkUnreachable.Title" = "Rețea inaccesibilă pentru SSH";
+"Termination.SSH.NetworkUnreachable.Body" = "Nu există rută de rețea către serverul SSH.";
+"Termination.SSH.HostKeyChanged.Title" = "Cheia gazdei SSH s-a schimbat";
+"Termination.SSH.HostKeyChanged.Body" = "Cheia serverului diferă de cea salvată. Conexiunea a fost blocată din motive de securitate.";
+"Termination.SSH.HostKeyFailed.Title" = "Verificarea cheii gazdei SSH a eșuat";
+"Termination.SSH.HostKeyFailed.Body" = "Identitatea serverului SSH nu a putut fi verificată.";
+"Termination.SSH.NoAuthMethods.Title" = "Fără metode comune de autentificare SSH";
+"Termination.SSH.NoAuthMethods.Body" = "Serverul nu acceptă nicio metodă de autentificare disponibilă în client.";
+"Termination.SSH.ConnectionReset.Title" = "Conexiune SSH resetată";
+"Termination.SSH.ConnectionReset.Body" = "Conexiunea SSH a fost resetată de serverul la distanță sau de rețea.";
+"Termination.SSH.BrokenPipe.Title" = "Conexiune SSH pierdută";
+"Termination.SSH.BrokenPipe.Body" = "Conexiunea SSH activă a fost întreruptă neașteptat.";
+"Termination.SSH.RemoteClosed.Title" = "Sesiune SSH închisă de server";
+"Termination.SSH.RemoteClosed.Body" = "Serverul SSH la distanță a închis sesiunea.";
+"Termination.SSH.Unknown.Title" = "Eroare sesiune SSH";
+"Termination.SSH.Unknown.Body" = "Clientul SSH s-a încheiat cu o eroare nerecunoscută.";
+"Termination.RDP.HostNotFound.Title" = "Gazda RDP nu a fost găsită";
+"Termination.RDP.TransportFailed.Title" = "Conexiune RDP pierdută";
+"Termination.RDP.ErrorCodeDetail" = "Cod eroare FreeRDP: %@";
+"Termination.RDP.UnexpectedEnd.Title" = "Sesiunea RDP s-a încheiat neașteptat";
+"Termination.RDP.UnexpectedEnd.Body" = "Sesiunea Remote Desktop a fost întreruptă neașteptat.";
+"Termination.RDP.ConnectFailed.Title" = "Nu s-a putut conecta prin RDP";
+"Termination.RDP.ConnectFailed.Body" = "Conexiunea Remote Desktop nu a putut fi stabilită.";
+"Termination.RDP.Disconnected.Title" = "Sesiune RDP deconectată";
+"Termination.RDP.LoggedOff.Title" = "Deconectat din sesiunea RDP";
+"Termination.RDP.IdleTimeout.Title" = "Limită de inactivitate RDP depășită";
+"Termination.RDP.LogonTimeout.Title" = "Autentificarea RDP a expirat";
+"Termination.RDP.TakenOver.Title" = "Sesiune RDP preluată";
+
+"Info.Certificate" = "Certificate";
+"Info.CertIssuer" = "Issuer";
+"Info.CertFingerprint" = "SHA-256 fingerprint";
+"Info.CertTrustedCA" = "trusted CA";
+"Info.CertAcceptedTOFU" = "accepted / TOFU";
