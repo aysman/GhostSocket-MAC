@@ -5,8 +5,7 @@
         <link>https://raw.githubusercontent.com/aysman/GhostSocket-MAC/main/appcast.xml</link>
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
-    </channel>
-</rss>
+
         <item>
             <title>GhostSocket 2.1.10</title>
             <pubDate>Tue, 15 Dec 2026 13:33:11 +0000</pubDate>
