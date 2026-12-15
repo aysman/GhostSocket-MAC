@@ -194,9 +194,13 @@ final class HTTPSWebView: WKWebView, WKNavigationDelegate {
         }
     }
 
+    private var didAttemptInitialAutofill = false
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard let url = webView.url,
+        guard !didAttemptInitialAutofill,
+              let url = webView.url,
               isExpectedOrigin(scheme: url.scheme, host: url.host, port: url.port) else { return }
+        didAttemptInitialAutofill = true
         injectAutofill()
     }
 
@@ -315,6 +319,7 @@ struct HTTPContainer: NSViewRepresentable {
 
     func makeNSView(context: Context) -> HTTPSWebView {
         let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
         let webView = HTTPSWebView(frame: .zero, configuration: config)
         let scheme = session.node.protocolType.lowercased()
         let defaultPort = (scheme == "https") ? 443 : 80
@@ -345,12 +350,21 @@ struct HTTPContainer: NSViewRepresentable {
     static func url(for node: MRNGNode) -> URL? {
         let scheme = node.protocolType.lowercased()
         guard scheme == "http" || scheme == "https" else { return nil }
-        let host = node.hostname.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !host.isEmpty else { return nil }
+        let rawHost = node.hostname.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !rawHost.isEmpty else { return nil }
+        if rawHost.lowercased().hasPrefix("http://") || rawHost.lowercased().hasPrefix("https://"),
+           let parsed = URL(string: rawHost) {
+            return parsed
+        }
         let defaultPort = (scheme == "https") ? 443 : 80
         var components = URLComponents()
         components.scheme = scheme
-        components.host = host
+        if let slashIdx = rawHost.firstIndex(of: "/") {
+            components.host = String(rawHost[..<slashIdx])
+            components.path = String(rawHost[slashIdx...])
+        } else {
+            components.host = rawHost
+        }
         if node.port > 0 && node.port != defaultPort {
             components.port = node.port
         }

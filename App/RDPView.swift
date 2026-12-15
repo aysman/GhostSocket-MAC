@@ -35,25 +35,73 @@ enum LegacyGraphicsHosts {
     }
 }
 
-/// TOFU (Trust On First Use) certificate fingerprint store for RDP endpoints (host:port).
+/// TOFU (Trust On First Use) certificate fingerprint store for RDP endpoints (host:port) backed by macOS Keychain.
 enum TrustedRDPCertificates {
-    private static let key = "trustedRDPCertificates"
+    private static let legacyKey = "trustedRDPCertificates"
+    private static let service = "pl.aysman.GhostSocket.rdp-certs"
+    private static let account = "trusted-rdp-fingerprints-v1"
 
     private static func storageKey(host: String, port: Int) -> String {
         "\(host.lowercased()):\(port)"
     }
 
+    private static func loadAll() -> [String: String] {
+        // Jednorazowa migracja z UserDefaults do Keychain
+        if let legacy = UserDefaults.standard.dictionary(forKey: legacyKey) as? [String: String], !legacy.isEmpty {
+            saveAll(legacy)
+            UserDefaults.standard.removeObject(forKey: legacyKey)
+            return legacy
+        }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let dict = try? JSONDecoder().decode([String: String].self, from: data) else {
+            return [:]
+        }
+        return dict
+    }
+
+    private static func saveAll(_ dict: [String: String]) {
+        guard let data = try? JSONEncoder().encode(dict) else { return }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let attrs: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        ]
+        if SecItemUpdate(query as CFDictionary, attrs as CFDictionary) == errSecItemNotFound {
+            var add = query
+            add[kSecValueData as String] = data
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            SecItemAdd(add as CFDictionary, nil)
+        }
+    }
+
     static func fingerprint(forHost host: String, port: Int) -> String? {
         guard !host.isEmpty else { return nil }
-        let dict = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
-        return dict[storageKey(host: host, port: port)]
+        return loadAll()[storageKey(host: host, port: port)]
     }
 
     static func save(fingerprint: String, forHost host: String, port: Int) {
-        guard !host.isEmpty, !fingerprint.isEmpty else { return }
-        var dict = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
-        dict[storageKey(host: host, port: port)] = fingerprint
-        UserDefaults.standard.set(dict, forKey: key)
+        guard !host.isEmpty else { return }
+        var dict = loadAll()
+        let key = storageKey(host: host, port: port)
+        if fingerprint.isEmpty {
+            dict.removeValue(forKey: key)
+        } else {
+            dict[key] = fingerprint
+        }
+        saveAll(dict)
     }
 }
 
@@ -240,7 +288,11 @@ final class RDPNSView: NSView, RDPClientDelegate, SessionPreviewing {
     override func mouseEntered(with event: NSEvent) { applyCursorIfInside() }
     override func layout() {
         super.layout()
-        if !didStart { startIfNeeded() } else { scheduleResize() }
+        if !didStart {
+            DispatchQueue.main.async { [weak self] in self?.startIfNeeded() }
+        } else {
+            scheduleResize()
+        }
         layoutNotice()
     }
 
@@ -645,11 +697,54 @@ final class RDPNSView: NSView, RDPClientDelegate, SessionPreviewing {
 
     /// Approved custom RedirectDiskDrivesCustom paths per host so foreign confCons.xml files
     /// cannot silently expose sensitive local directories (such as ~/.ssh or /) without consent.
-    private static let approvedCustomSharesKey = "approvedRDPSharedFolders"
+    private static let approvedCustomSharesLegacyKey = "approvedRDPSharedFolders"
+    private static let approvedCustomSharesService = "pl.aysman.GhostSocket.rdp-shares"
+    private static let approvedCustomSharesAccount = "approved-custom-shares-v1"
+
+    private static func loadApprovedCustomShares() -> [String] {
+        if let legacy = UserDefaults.standard.stringArray(forKey: approvedCustomSharesLegacyKey), !legacy.isEmpty {
+            saveApprovedCustomShares(legacy)
+            UserDefaults.standard.removeObject(forKey: approvedCustomSharesLegacyKey)
+            return legacy
+        }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: approvedCustomSharesService,
+            kSecAttrAccount as String: approvedCustomSharesAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let list = try? JSONDecoder().decode([String].self, from: data) else {
+            return []
+        }
+        return list
+    }
+
+    private static func saveApprovedCustomShares(_ list: [String]) {
+        guard let data = try? JSONEncoder().encode(list) else { return }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: approvedCustomSharesService,
+            kSecAttrAccount as String: approvedCustomSharesAccount
+        ]
+        let attrs: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        ]
+        if SecItemUpdate(query as CFDictionary, attrs as CFDictionary) == errSecItemNotFound {
+            var add = query
+            add[kSecValueData as String] = data
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            SecItemAdd(add as CFDictionary, nil)
+        }
+    }
 
     private func isCustomShareApproved(path: String, host: String) -> Bool {
         let entryKey = "\(host.lowercased())|\(path)"
-        let approved = UserDefaults.standard.stringArray(forKey: Self.approvedCustomSharesKey) ?? []
+        let approved = Self.loadApprovedCustomShares()
         if approved.contains(entryKey) {
             return true
         }
@@ -663,7 +758,7 @@ final class RDPNSView: NSView, RDPClientDelegate, SessionPreviewing {
         if allowed {
             var updated = approved
             updated.append(entryKey)
-            UserDefaults.standard.set(updated, forKey: Self.approvedCustomSharesKey)
+            Self.saveApprovedCustomShares(updated)
         }
         return allowed
     }

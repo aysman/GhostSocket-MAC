@@ -71,9 +71,9 @@ struct PasswordManagerSheet: View {
             }
         }
         .sheet(isPresented: $showMasterSetupSheet) {
-            MasterVaultSetupModal { newPass, enableTouchID in
+            MasterVaultSetupModal { newPass in
                 do {
-                    try vault.setMasterPassword(newPass, enableBiometrics: enableTouchID)
+                    try vault.setMasterPassword(newPass)
                     errorMessage = nil
                 } catch {
                     errorMessage = error.localizedDescription
@@ -125,7 +125,7 @@ struct PasswordManagerSheet: View {
                 .foregroundStyle(.secondary)
             Text("Magazyn haseł jest zablokowany")
                 .font(.title3.weight(.semibold))
-            Text("Podaj hasło główne magazynu lub użyj Touch ID, aby wyświetlić i edytować zapisane poświadczenia.")
+            Text("Podaj hasło główne magazynu, aby wyświetlić i edytować zapisane poświadczenia.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -144,31 +144,9 @@ struct PasswordManagerSheet: View {
                 .disabled(masterPasswordInput.isEmpty)
             }
 
-            if vault.isBiometricsEnabled {
-                Button {
-                    Task {
-                        do {
-                            try await vault.unlockWithBiometrics()
-                            masterPasswordInput = ""
-                            errorMessage = nil
-                        } catch {
-                            errorMessage = error.localizedDescription
-                        }
-                    }
-                } label: {
-                    Label("Odblokuj przez Touch ID", systemImage: "touchid")
-                }
-            }
             Spacer()
         }
         .padding(24)
-        .onAppear {
-            if vault.isBiometricsEnabled {
-                Task {
-                    try? await vault.unlockWithBiometrics()
-                }
-            }
-        }
     }
 
     private var unlockedContent: some View {
@@ -278,19 +256,6 @@ struct PasswordManagerSheet: View {
                     .foregroundStyle(.green)
 
                 if !vault.isLocked {
-                    Toggle("Touch ID", isOn: Binding(
-                        get: { vault.isBiometricsEnabled },
-                        set: { enabled in
-                            do {
-                                try vault.setBiometricsEnabled(enabled)
-                            } catch {
-                                errorMessage = error.localizedDescription
-                            }
-                        }
-                    ))
-                    .toggleStyle(.checkbox)
-                    .font(.caption)
-
                     Button("Zmień Master Password…") {
                         showMasterSetupSheet = true
                     }
@@ -427,11 +392,10 @@ struct CredentialEditorModal: View {
 
 /// Modal sheet for setting or changing the vault master password.
 private struct MasterVaultSetupModal: View {
-    let onConfirm: (String, Bool) -> Void
+    let onConfirm: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var pass1: String = ""
     @State private var pass2: String = ""
-    @State private var enableTouchID: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -445,15 +409,13 @@ private struct MasterVaultSetupModal: View {
                 .textFieldStyle(.roundedBorder)
             SecureField("Powtórz hasło główne:", text: $pass2)
                 .textFieldStyle(.roundedBorder)
-            Toggle("Zezwól na odblokowanie przez Touch ID", isOn: $enableTouchID)
-                .toggleStyle(.checkbox)
 
             HStack {
                 Spacer()
                 Button("Anuluj") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Zastosuj") {
-                    onConfirm(pass1, enableTouchID)
+                    onConfirm(pass1)
                     dismiss()
                 }
                 .buttonStyle(.borderedProminent)
@@ -540,21 +502,6 @@ struct VaultUnlockSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
 
-                if vault.isBiometricsEnabled {
-                    Button {
-                        Task {
-                            do {
-                                try await vault.unlockWithBiometrics()
-                                continueConnect()
-                            } catch {
-                                errorText = error.localizedDescription
-                            }
-                        }
-                    } label: {
-                        Label("Touch ID", systemImage: "touchid")
-                    }
-                }
-
                 Button("Odblokuj i połącz") {
                     unlockAndConnect()
                 }
@@ -565,15 +512,6 @@ struct VaultUnlockSheet: View {
         }
         .padding(22)
         .frame(width: 380)
-        .onAppear {
-            if vault.isBiometricsEnabled {
-                Task {
-                    if (try? await vault.unlockWithBiometrics()) != nil {
-                        continueConnect()
-                    }
-                }
-            }
-        }
     }
 
     private func unlockAndConnect() {

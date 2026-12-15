@@ -416,7 +416,9 @@ final class AppModel: ObservableObject {
             return
         }
         load(url: url)
-        restoreOpenSessions()
+        if needsMasterPassword == nil && !VaultStore.shared.isLocked {
+            restoreOpenSessions()
+        }
     }
 
     func zoomTerminal(_ delta: Double) {
@@ -885,44 +887,31 @@ final class AppModel: ObservableObject {
         let old = masterPassword
         guard old != newPassword else { return false }
 
-        var converted: [(node: MRNGNode, password: String?, gatewayPassword: String?)] = []
+        let secretKeys = ["Password", "RDGatewayPassword", "NXTOOBPassword", "VNCProxyPassword"]
+        var converted: [(node: MRNGNode, updates: [String: String])] = []
         var unreadable = 0
         for node in doc.allNodes() {
-            let encPass = node.attributes["Password"] ?? ""
-            let encGwPass = node.attributes["GatewayPassword"] ?? ""
-            guard !encPass.isEmpty || !encGwPass.isEmpty else { continue }
-
-            var newPass: String? = nil
-            if !encPass.isEmpty {
-                guard let plain = MRNGCrypto.decrypt(base64: encPass, password: old,
+            var updates: [String: String] = [:]
+            var nodeFailed = false
+            for attrKey in secretKeys {
+                let encVal = node.attributes[attrKey] ?? ""
+                guard !encVal.isEmpty else { continue }
+                guard let plain = MRNGCrypto.decrypt(base64: encVal, password: old,
                                                      iterations: doc.kdfIterations) else {
                     unreadable += 1
-                    continue
+                    nodeFailed = true
+                    break
                 }
                 guard let sealed = MRNGCrypto.encrypt(plaintext: plain, password: newPassword,
                                                       iterations: doc.kdfIterations) else {
                     reportMasterPasswordFailure(t("Master.FailedEncrypt"))
                     return false
                 }
-                newPass = sealed
+                updates[attrKey] = sealed
             }
-
-            var newGwPass: String? = nil
-            if !encGwPass.isEmpty {
-                guard let plainGw = MRNGCrypto.decrypt(base64: encGwPass, password: old,
-                                                       iterations: doc.kdfIterations) else {
-                    unreadable += 1
-                    continue
-                }
-                guard let sealedGw = MRNGCrypto.encrypt(plaintext: plainGw, password: newPassword,
-                                                        iterations: doc.kdfIterations) else {
-                    reportMasterPasswordFailure(t("Master.FailedEncrypt"))
-                    return false
-                }
-                newGwPass = sealedGw
+            if !nodeFailed && !updates.isEmpty {
+                converted.append((node, updates))
             }
-
-            converted.append((node, newPass, newGwPass))
         }
         guard unreadable == 0 else {
             reportMasterPasswordFailure(String(format: t("Master.FailedUnreadable"), unreadable))
@@ -948,8 +937,9 @@ final class AppModel: ObservableObject {
         }
 
         for item in converted {
-            if let p = item.password { item.node.attributes["Password"] = p }
-            if let gw = item.gatewayPassword { item.node.attributes["GatewayPassword"] = gw }
+            for (k, v) in item.updates {
+                item.node.attributes[k] = v
+            }
         }
         doc.protected = protectedBlob
         self.doc = doc
@@ -1394,7 +1384,10 @@ final class AppModel: ObservableObject {
                             gatewayPassword: session.temporary ? session.gatewayPassword
                                                                : decryptedGatewayPassword(for: session.node),
                             temporary: session.temporary,
-                            hops: hops(for: session.node))
+                            hops: hops(for: session.node),
+                            oobEnabled: session.temporary ? session.oobEnabled : session.node.oobEnabled,
+                            oobUsername: session.temporary ? session.oobUsername : session.node.oobUsername,
+                            oobPassword: session.temporary ? session.oobPassword : decryptedOOBPassword(for: session.node))
         fresh.nameInTitle = session.nameInTitle
         endedSessions.remove(session.id)
         sessions[idx] = fresh
@@ -1525,6 +1518,10 @@ final class AppModel: ObservableObject {
     /// Open an SFTP tab (a terminal running sftp) for an SSH connection.
     func openSFTP(_ node: MRNGNode) {
         guard !node.isContainer else { return }
+        if nodeRequiresUnlockedVault(node) {
+            pendingVaultUnlockNode = node
+            return
+        }
         let session = Session(
             title: node.name + " (SFTP)",
             kind: .sftp,

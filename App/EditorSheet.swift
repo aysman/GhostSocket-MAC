@@ -265,6 +265,7 @@ struct EditorSheet: View {
     @State private var selectedCategory: Category = .general
     /// Snapshot taken on open; used by the Discard button.
     @State private var snapshot: [String: String] = [:]
+    @State private var subtreeSnapshots: [String: [String: String]] = [:]
     @State private var passwordPlain: String = ""
     @State private var oobPasswordPlain = ""
     @State private var oobPasswordRevealed = false
@@ -1293,13 +1294,34 @@ struct EditorSheet: View {
 
     // MARK: - Lifecycle
 
+    private func captureSubtreeSnapshots(from root: MRNGNode) -> [String: [String: String]] {
+        var map: [String: [String: String]] = [root.id: root.attributes]
+        for child in root.children {
+            for (k, v) in captureSubtreeSnapshots(from: child) {
+                map[k] = v
+            }
+        }
+        return map
+    }
+
+    private func restoreSubtreeSnapshots(into root: MRNGNode, map: [String: [String: String]]) {
+        if let saved = map[root.id] {
+            root.attributes = saved
+        }
+        for child in root.children {
+            restoreSubtreeSnapshots(into: child, map: map)
+        }
+    }
+
     private func load() {
         guard let node else { return }
         isLoadingSecrets = true
         snapshot = node.attributes
+        subtreeSnapshots = captureSubtreeSnapshots(from: node)
         passwordPlain = model.decryptedPassword(for: node)
         originalPasswordPlain = passwordPlain
         gatewayPasswordPlain = model.decryptedGatewayPassword(for: node)
+        oobPasswordPlain = model.decryptedOOBPassword(for: node)
         dirtyAtOpen = model.dirty
         DispatchQueue.main.async { isLoadingSecrets = false }
     }
@@ -1307,6 +1329,7 @@ struct EditorSheet: View {
     private func discard() {
         if let node {
             node.attributes = snapshot
+            restoreSubtreeSnapshots(into: node, map: subtreeSnapshots)
             if !dirtyAtOpen {
                 model.dirty = false
             }
@@ -1550,7 +1573,7 @@ struct ConnectionStatusBar: View {
 
     @ViewBuilder private func passwordRow(_ node: MRNGNode) -> some View {
         let currentPassword = model.decryptedPassword(for: node)
-        let masked = currentPassword.isEmpty ? "—" : String(repeating: "•", count: currentPassword.count)
+        let masked = currentPassword.isEmpty ? "—" : "••••••••"
         HStack(spacing: 6) {
             rowLabel("key", t("StatusBar.Pass"))
             Text(passwordRevealed ? (currentPassword.isEmpty ? "—" : currentPassword) : masked)
@@ -1568,7 +1591,7 @@ struct ConnectionStatusBar: View {
                 .buttonStyle(.borderless)
                 .help(t(passwordRevealed ? "Editor.HidePassword" : "Editor.ShowPassword"))
             }
-            copyButton(t("StatusBar.Pass"), currentPassword)
+            copyButton(t("StatusBar.Pass"), currentPassword, isSecret: true)
         }
     }
 
@@ -1580,11 +1603,15 @@ struct ConnectionStatusBar: View {
         }
     }
 
-    @ViewBuilder private func copyButton(_ label: String, _ value: String) -> some View {
+    @ViewBuilder private func copyButton(_ label: String, _ value: String, isSecret: Bool = false) -> some View {
         if !value.isEmpty {
             Button {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(value, forType: .string)
+                if isSecret {
+                    _ = SecurePasteboard.copySecret(value)
+                } else {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(value, forType: .string)
+                }
                 let msg = String(format: t("StatusBar.Copied"), label)
                 flash = msg
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {

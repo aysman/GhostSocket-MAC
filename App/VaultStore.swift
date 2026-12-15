@@ -1,9 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// GhostSocket — Copyright (c) 2026 Razvan Cremenescu
+// See LICENSE for full text.
+
+import AppKit
 import CommonCrypto
 import Foundation
 import MRNGCore
 import CryptoKit
 import Security
-import LocalAuthentication
 import Combine
 
 /// Single credential entry in the central vault (equivalent to an entry in MobaXterm Passwords).
@@ -23,13 +27,13 @@ struct VaultCredential: Identifiable, Codable, Hashable {
     }
 }
 
-/// Encrypted envelope persisted in the macOS Keychain / Intune-safe store.
+/// Encrypted envelope persisted in the macOS Keychain.
 private struct VaultEnvelope: Codable {
-    var version: Int = 1
+    var version: Int = 2
     var usesMasterPassword: Bool
     var salt: Data?               // 32 bytes for PBKDF2 (when usesMasterPassword == true)
     var iterations: Int = 210_000
-    var ciphertext: Data          // AES.GCM.SealedBox.combined or plain JSON (when no Master Password is set)
+    var ciphertext: Data          // AES.GCM.SealedBox.combined (encrypted with Master Key or device Keychain key)
 }
 
 enum VaultError: LocalizedError {
@@ -37,28 +41,25 @@ enum VaultError: LocalizedError {
     case invalidMasterPassword
     case emptyMasterPassword
     case keychainFailure(OSStatus)
-    case biometricsFailed(String)
     case encodingError
 
     var errorDescription: String? {
         switch self {
         case .locked:
-            return "Magazyn haseł jest zablokowany. Odblokuj go hasłem głównym lub Touch ID."
+            return "Magazyn haseł jest zablokowany. Odblokuj go hasłem głównym."
         case .invalidMasterPassword:
             return "Nieprawidłowe hasło główne magazynu."
         case .emptyMasterPassword:
             return "Hasło główne nie może być puste."
         case .keychainFailure(let status):
             return "Błąd systemowego Pęku kluczy (OSStatus: \(status))."
-        case .biometricsFailed(let msg):
-            return "Uwierzytelnianie biometryczne nie powiodło się: \(msg)"
         case .encodingError:
             return "Błąd kodowania lub dekodowania danych magazynu."
         }
     }
 }
 
-/// Central credential vault (MobaXterm-style Credential Vault) backed by macOS Keychain + AES-GCM + Touch ID.
+/// Central credential vault (MobaXterm-style Credential Vault) backed by macOS Keychain + AES-256-GCM.
 @MainActor
 final class VaultStore: ObservableObject {
     static let shared = VaultStore()
@@ -66,17 +67,51 @@ final class VaultStore: ObservableObject {
     private let keychainService = "pl.aysman.GhostSocket.vault"
     private let previousKeychainService = "pl.aysman.GhostSocket.credential-vault"
     private let vaultAccount = "master-vault-v1"
-    private let biometricKeyAccount = "vault-biometric-wrapped-key-v1"
+    private let deviceKeyAccount = "vault-device-key-v1"
+    private let legacyBiometricKeyAccount = "vault-biometric-wrapped-key-v1"
+
+    /// Auto-lock timeout (15 minutes) when Master Password protection is active.
+    private let autoLockInterval: TimeInterval = 15 * 60
+    private var lastActivityAt: Date = Date()
+    private var autoLockTimer: Timer?
+    private var sleepObserver: NSObjectProtocol?
 
     @Published private(set) var credentials: [VaultCredential] = []
     @Published private(set) var isLocked: Bool = false
     @Published private(set) var hasMasterPassword: Bool = false
-    @Published private(set) var isBiometricsEnabled: Bool = false
 
     private var activeMasterKey: SymmetricKey?
 
     private init() {
+        // Usuń ewentualny pozostały klucz biometryczny z poprzednich wersji
+        deleteKeychainItem(service: keychainService, account: legacyBiometricKeyAccount)
+        setupAutoLockObservers()
         reloadMetadata()
+    }
+
+    private func setupAutoLockObservers() {
+        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willSleepNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.lock()
+            }
+        }
+
+        autoLockTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.hasMasterPassword, !self.isLocked else { return }
+                if Date().timeIntervalSince(self.lastActivityAt) >= self.autoLockInterval {
+                    self.lock()
+                }
+            }
+        }
+    }
+
+    private func touchActivity() {
+        lastActivityAt = Date()
     }
 
     // MARK: - State & Initialization
@@ -84,21 +119,24 @@ final class VaultStore: ObservableObject {
     func reloadMetadata() {
         guard let data = readKeychainItem(service: keychainService, account: vaultAccount),
               let envelope = try? JSONDecoder().decode(VaultEnvelope.self, from: data) else {
-            // Empty vault (first launch)
             hasMasterPassword = false
             isLocked = false
             credentials = []
-            isBiometricsEnabled = false
             return
         }
 
         hasMasterPassword = envelope.usesMasterPassword
-        isBiometricsEnabled = keyExistsInKeychain(service: keychainService, account: biometricKeyAccount)
 
         if !envelope.usesMasterPassword {
-            if let decoded = try? JSONDecoder().decode([VaultCredential].self, from: envelope.ciphertext) {
-                credentials = decoded.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            if let deviceKey = getOrCreateDeviceKey(),
+               let decrypted = try? decryptPayload(envelope.ciphertext, using: deviceKey) {
+                credentials = decrypted.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
                 isLocked = false
+            } else if let legacyPlain = try? JSONDecoder().decode([VaultCredential].self, from: envelope.ciphertext) {
+                // Jednorazowa migracja starego niezaszyfrowanego envelope v1 -> szyfrowany v2
+                credentials = legacyPlain.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                isLocked = false
+                try? persist(salt: nil, iterations: 210_000)
             } else {
                 credentials = []
                 isLocked = true
@@ -107,6 +145,7 @@ final class VaultStore: ObservableObject {
                   let decrypted = try? decryptPayload(envelope.ciphertext, using: key) {
             credentials = decrypted.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             isLocked = false
+            touchActivity()
         } else {
             credentials = []
             isLocked = true
@@ -127,50 +166,18 @@ final class VaultStore: ObservableObject {
             return
         }
 
-        let derivedKey = deriveKey(password: password, salt: salt, iterations: envelope.iterations)
+        guard let derivedKey = deriveKey(password: password, salt: salt, iterations: envelope.iterations) else {
+            throw VaultError.encodingError
+        }
         do {
             let items = try decryptPayload(envelope.ciphertext, using: derivedKey)
             self.activeMasterKey = derivedKey
             self.credentials = items.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             self.isLocked = false
+            touchActivity()
         } catch {
             throw VaultError.invalidMasterPassword
         }
-    }
-
-    /// Unlocks the vault via Touch ID / macOS system password (when biometrics are enabled for the Master Password).
-    func unlockWithBiometrics() async throws {
-        guard hasMasterPassword else {
-            isLocked = false
-            return
-        }
-
-        let context = LAContext()
-        context.localizedCancelTitle = "Użyj hasła głównego"
-        var authError: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &authError) else {
-            throw VaultError.biometricsFailed(authError?.localizedDescription ?? "Touch ID niedostępne")
-        }
-
-        let success = try await context.evaluatePolicy(
-            .deviceOwnerAuthenticationWithBiometrics,
-            localizedReason: "Odblokuj magazyn haseł GhostSocket"
-        )
-        guard success else {
-            throw VaultError.biometricsFailed("Anulowano uwierzytelnianie")
-        }
-
-        guard let keyData = readKeychainItem(service: keychainService, account: biometricKeyAccount, prompt: "Odblokuj magazyn haseł GhostSocket"),
-              let data = readKeychainItem(service: keychainService, account: vaultAccount),
-              let envelope = try? JSONDecoder().decode(VaultEnvelope.self, from: data) else {
-            throw VaultError.biometricsFailed("Brak zapisanego klucza biometrycznego")
-        }
-
-        let key = SymmetricKey(data: keyData)
-        let items = try decryptPayload(envelope.ciphertext, using: key)
-        self.activeMasterKey = key
-        self.credentials = items.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        self.isLocked = false
     }
 
     /// Immediately locks the vault and wipes the key from RAM.
@@ -181,68 +188,57 @@ final class VaultStore: ObservableObject {
         isLocked = true
     }
 
-    // MARK: - Master Password & Touch ID Management
+    // MARK: - Master Password Management
 
-    func setMasterPassword(_ newPassword: String, enableBiometrics: Bool) throws {
+    func setMasterPassword(_ newPassword: String) throws {
         guard !newPassword.isEmpty else { throw VaultError.emptyMasterPassword }
         if hasMasterPassword && isLocked { throw VaultError.locked }
 
         let salt = randomBytes(count: 32)
         let iterations = 210_000
-        let newKey = deriveKey(password: newPassword, salt: salt, iterations: iterations)
+        guard let newKey = deriveKey(password: newPassword, salt: salt, iterations: iterations) else {
+            throw VaultError.encodingError
+        }
 
         self.activeMasterKey = newKey
         self.hasMasterPassword = true
         self.isLocked = false
+        touchActivity()
 
         try persist(salt: salt, iterations: iterations)
-        try setBiometricsEnabled(enableBiometrics)
     }
 
     func removeMasterPassword(currentPassword: String) throws {
         if isLocked {
             try unlock(withMasterPassword: currentPassword)
         } else if hasMasterPassword {
-            // Verify current password before removing protection
             guard let data = readKeychainItem(service: keychainService, account: vaultAccount),
                   let envelope = try? JSONDecoder().decode(VaultEnvelope.self, from: data),
-                  let salt = envelope.salt else { return }
-            let checkKey = deriveKey(password: currentPassword, salt: salt, iterations: envelope.iterations)
+                  let salt = envelope.salt,
+                  let checkKey = deriveKey(password: currentPassword, salt: salt, iterations: envelope.iterations) else {
+                throw VaultError.invalidMasterPassword
+            }
             _ = try decryptPayload(envelope.ciphertext, using: checkKey)
         }
 
         self.activeMasterKey = nil
         self.hasMasterPassword = false
         self.isLocked = false
-        deleteKeychainItem(service: keychainService, account: biometricKeyAccount)
-        self.isBiometricsEnabled = false
 
         try persist(salt: nil, iterations: 210_000)
-    }
-
-    func setBiometricsEnabled(_ enabled: Bool) throws {
-        if enabled {
-            guard hasMasterPassword, let key = activeMasterKey else {
-                throw VaultError.locked
-            }
-            let rawKey = key.withUnsafeBytes { Data($0) }
-            try writeKeychainItem(service: keychainService, account: biometricKeyAccount, data: rawKey, requireTouchID: true)
-            isBiometricsEnabled = true
-        } else {
-            deleteKeychainItem(service: keychainService, account: biometricKeyAccount)
-            isBiometricsEnabled = false
-        }
     }
 
     // MARK: - Credential CRUD Operations
 
     func credential(for id: UUID?) -> VaultCredential? {
-        guard let id else { return nil }
+        guard let id, !isLocked else { return nil }
+        touchActivity()
         return credentials.first(where: { $0.id == id })
     }
 
     func upsert(_ item: VaultCredential) throws {
         guard !isLocked else { throw VaultError.locked }
+        touchActivity()
         var updated = item
         updated.updatedAt = Date()
 
@@ -257,6 +253,7 @@ final class VaultStore: ObservableObject {
 
     func delete(id: UUID) throws {
         guard !isLocked else { throw VaultError.locked }
+        touchActivity()
         credentials.removeAll { $0.id == id }
         try saveCurrentState()
     }
@@ -276,25 +273,39 @@ final class VaultStore: ObservableObject {
         }
     }
 
+    private func getOrCreateDeviceKey() -> SymmetricKey? {
+        if let existing = readKeychainItem(service: keychainService, account: deviceKeyAccount),
+           existing.count == 32 {
+            return SymmetricKey(data: existing)
+        }
+        let raw = randomBytes(count: 32)
+        guard (try? writeKeychainItem(service: keychainService, account: deviceKeyAccount, data: raw)) != nil else {
+            return nil
+        }
+        return SymmetricKey(data: raw)
+    }
+
     private func persist(salt: Data?, iterations: Int) throws {
         let plainData = try JSONEncoder().encode(credentials)
-        let payload: Data
+        let encryptionKey: SymmetricKey
 
         if hasMasterPassword {
             guard let key = activeMasterKey else { throw VaultError.locked }
-            let sealed = try AES.GCM.seal(plainData, using: key)
-            guard let combined = sealed.combined else { throw VaultError.encodingError }
-            payload = combined
+            encryptionKey = key
         } else {
-            payload = plainData
+            guard let deviceKey = getOrCreateDeviceKey() else { throw VaultError.encodingError }
+            encryptionKey = deviceKey
         }
 
+        let sealed = try AES.GCM.seal(plainData, using: encryptionKey)
+        guard let combined = sealed.combined else { throw VaultError.encodingError }
+
         let envelope = VaultEnvelope(
-            version: 1,
+            version: 2,
             usesMasterPassword: hasMasterPassword,
             salt: salt,
             iterations: iterations,
-            ciphertext: payload
+            ciphertext: combined
         )
         let encodedEnvelope = try JSONEncoder().encode(envelope)
         try writeKeychainItem(service: keychainService, account: vaultAccount, data: encodedEnvelope)
@@ -306,8 +317,8 @@ final class VaultStore: ObservableObject {
         return try JSONDecoder().decode([VaultCredential].self, from: decrypted)
     }
 
-    private func deriveKey(password: String, salt: Data, iterations: Int) -> SymmetricKey {
-        // PBKDF2-HMAC-SHA256 using CommonCrypto
+    private func deriveKey(password: String, salt: Data, iterations: Int) -> SymmetricKey? {
+        guard iterations > 0, iterations <= 10_000_000, !salt.isEmpty else { return nil }
         var derived = Data(count: 32)
         let passwordData = Data(password.utf8)
         let status = derived.withUnsafeMutableBytes { derivedBytes in
@@ -327,7 +338,7 @@ final class VaultStore: ObservableObject {
                 }
             }
         }
-        precondition(status == kCCSuccess, "PBKDF2 derivation failed")
+        guard status == kCCSuccess else { return nil }
         return SymmetricKey(data: derived)
     }
 
@@ -337,7 +348,7 @@ final class VaultStore: ObservableObject {
         return Data(bytes)
     }
 
-    private func readKeychainItem(service: String, account: String, prompt: String? = nil) -> Data? {
+    private func readKeychainItem(service: String, account: String) -> Data? {
         for candidateService in [service, previousKeychainService] {
             let query: [String: Any] = [
                 kSecClass as String: kSecClassGenericPassword,
@@ -364,23 +375,7 @@ final class VaultStore: ObservableObject {
         return nil
     }
 
-    private func keyExistsInKeychain(service: String, account: String) -> Bool {
-        for candidateService in [service, previousKeychainService] {
-            let query: [String: Any] = [
-                kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: candidateService,
-                kSecAttrAccount as String: account,
-                kSecReturnAttributes as String: false,
-                kSecMatchLimit as String: kSecMatchLimitOne
-            ]
-            if SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess {
-                return true
-            }
-        }
-        return false
-    }
-
-    private func writeKeychainItem(service: String, account: String, data: Data, requireTouchID: Bool = false) throws {
+    private func writeKeychainItem(service: String, account: String, data: Data) throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -415,7 +410,6 @@ final class VaultStore: ObservableObject {
         }
     }
 }
-
 
 /// Cross-platform `CredentialVaultBackend` adapter backed by `VaultStore.shared`.
 final class MacOSCredentialVaultBackend: CredentialVaultBackend {
