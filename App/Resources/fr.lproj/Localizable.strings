@@ -489,3 +489,21 @@ Lui faire confiance mémorise exactement ce certificat pour cet hôte. La questi
 "Info.CertFingerprint" = "SHA-256 fingerprint";
 "Info.CertTrustedCA" = "trusted CA";
 "Info.CertAcceptedTOFU" = "accepted / TOFU";
+
+/* SSH Private Key & Security Settings */
+"Editor.Field.SSHPrivateKey" = "SSH Private Key";
+"Editor.SSHPrivateKeyPlaceholder" = "~/.ssh/id_ed25519 (optional)";
+"Editor.Browse" = "Browse…";
+"Editor.SSHKeyMissing" = "Private key file was not found at this path.";
+"Editor.SSHKeyPermissionsTooOpen" = "Insecure permissions (%04o) — OpenSSH requires 0600.";
+"Editor.SSHKeyFixPermissions" = "Fix Permissions (0600)";
+"Settings.Security" = "Security";
+"Settings.Security.RDPCerts" = "Trusted RDP Certificates (Keychain)";
+"Settings.Security.RDPCertsEmpty" = "No saved RDP certificate fingerprints.";
+"Settings.Security.RDPCertsClearAll" = "Clear All RDP Certificates";
+"Settings.Security.HTTPSCerts" = "Trusted HTTPS Certificates (Keychain)";
+"Settings.Security.HTTPSCertsEmpty" = "No saved HTTPS certificate fingerprints.";
+"Settings.Security.HTTPSCertsClearAll" = "Clear All HTTPS Certificates";
+"Settings.Security.KnownHosts" = "SSH Known Hosts";
+"Settings.Security.KnownHostsEmpty" = "No entries in GhostSocket known_hosts.";
+"Settings.Security.KnownHostsClearAll" = "Clear All SSH Known Hosts";

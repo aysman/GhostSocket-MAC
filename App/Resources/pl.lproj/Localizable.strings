@@ -489,3 +489,21 @@ Zaufanie zapamietuje dokladnie ten certyfikat dla tego hosta. Zapytamy ponownie,
 "Info.CertFingerprint" = "Odcisk SHA-256";
 "Info.CertTrustedCA" = "zaufany CA";
 "Info.CertAcceptedTOFU" = "zaakceptowany / TOFU";
+
+/* Klucz prywatny SSH i ustawienia bezpieczeństwa */
+"Editor.Field.SSHPrivateKey" = "Klucz prywatny SSH";
+"Editor.SSHPrivateKeyPlaceholder" = "~/.ssh/id_ed25519 (opcjonalnie)";
+"Editor.Browse" = "Przeglądaj…";
+"Editor.SSHKeyMissing" = "Nie znaleziono pliku klucza prywatnego pod wskazaną ścieżką.";
+"Editor.SSHKeyPermissionsTooOpen" = "Zbyt szerokie uprawnienia (%04o) — OpenSSH wymaga 0600.";
+"Editor.SSHKeyFixPermissions" = "Napraw uprawnienia (0600)";
+"Settings.Security" = "Bezpieczeństwo";
+"Settings.Security.RDPCerts" = "Zaufane certyfikaty RDP (Pęk kluczy)";
+"Settings.Security.RDPCertsEmpty" = "Brak zapisanych odcisków certyfikatów RDP.";
+"Settings.Security.RDPCertsClearAll" = "Wyczyść wszystkie certyfikaty RDP";
+"Settings.Security.HTTPSCerts" = "Zaufane certyfikaty HTTPS (Pęk kluczy)";
+"Settings.Security.HTTPSCertsEmpty" = "Brak zapisanych odcisków certyfikatów HTTPS.";
+"Settings.Security.HTTPSCertsClearAll" = "Wyczyść wszystkie certyfikaty HTTPS";
+"Settings.Security.KnownHosts" = "Znane hosty SSH (known_hosts)";
+"Settings.Security.KnownHostsEmpty" = "Brak wpisów w pliku known_hosts aplikacji GhostSocket.";
+"Settings.Security.KnownHostsClearAll" = "Wyczyść wszystkie znane hosty SSH";

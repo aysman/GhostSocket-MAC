@@ -92,6 +92,22 @@ enum TrustedRDPCertificates {
         return loadAll()[storageKey(host: host, port: port)]
     }
 
+    static func allEntries() -> [(endpoint: String, fingerprint: String)] {
+        loadAll()
+            .map { (endpoint: $0.key, fingerprint: $0.value) }
+            .sorted { $0.endpoint < $1.endpoint }
+    }
+
+    static func remove(endpoint: String) {
+        var dict = loadAll()
+        dict.removeValue(forKey: endpoint)
+        saveAll(dict)
+    }
+
+    static func removeAll() {
+        saveAll([:])
+    }
+
     static func save(fingerprint: String, forHost host: String, port: Int) {
         guard !host.isEmpty else { return }
         var dict = loadAll()
@@ -864,6 +880,7 @@ final class RDPNSView: NSView, RDPClientDelegate, SessionPreviewing {
     }
 
     func rdpClient(_ client: RDPClient, didDisconnectWithError error: String?, reason: String?) {
+        RemoteClipboardServer.shared.sessionClosed(client)
         // The explanation first; FreeRDP's own wording, which names the exact code, under it.
         if let reason {
             showStatus(t(reason) + (error.map { "\n" + $0 } ?? ""))

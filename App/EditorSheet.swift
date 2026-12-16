@@ -513,6 +513,9 @@ struct EditorSheet: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        if isSSH(node) || node.isContainer {
+            sshKeyRow(node)
+        }
         inheritableField(t("Editor.Field.Panel"), node,
                          "Panel", "InheritPanel")
         // mRemoteNG's own RedirectDiskDrives: on Windows it exposes every local drive,
@@ -796,6 +799,76 @@ struct EditorSheet: View {
 
     private func isSSH(_ node: MRNGNode) -> Bool {
         node.protocolType == "SSH1" || node.protocolType == "SSH2"
+    }
+
+    @ViewBuilder
+    private func sshKeyRow(_ node: MRNGNode) -> some View {
+        let inherited = node.attributes[MRNGNode.inheritSshKeyPathAttribute] == "true"
+        let resolvedKeyPath = node.sshKeyPath
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                label(t("Editor.Field.SSHPrivateKey"))
+                TextField(t("Editor.SSHPrivateKeyPlaceholder"), text: attr(node, MRNGNode.sshKeyPathAttribute))
+                    .textFieldStyle(.roundedBorder)
+                    .disabled(inherited)
+                    .opacity(inherited ? 0.45 : 1)
+                Button(t("Editor.Browse")) {
+                    let panel = NSOpenPanel()
+                    panel.canChooseFiles = true
+                    panel.canChooseDirectories = false
+                    panel.allowsMultipleSelection = false
+                    panel.showsHiddenFiles = true
+                    let sshDir = URL(fileURLWithPath: (NSHomeDirectory() as NSString).appendingPathComponent(".ssh"))
+                    if FileManager.default.fileExists(atPath: sshDir.path) {
+                        panel.directoryURL = sshDir
+                    }
+                    if panel.runModal() == .OK, let url = panel.url {
+                        let home = NSHomeDirectory()
+                        let path = url.path.hasPrefix(home + "/")
+                            ? "~" + String(url.path.dropFirst(home.count))
+                            : url.path
+                        node.attributes[MRNGNode.sshKeyPathAttribute] = path
+                        model.markDirty()
+                    }
+                }
+                .disabled(inherited)
+                if node.parent != nil {
+                    inheritToggle(node, MRNGNode.sshKeyPathAttribute, MRNGNode.inheritSshKeyPathAttribute) {
+                        materializeInheritedValue(
+                            node,
+                            key: MRNGNode.sshKeyPathAttribute,
+                            inheritKey: MRNGNode.inheritSshKeyPathAttribute
+                        )
+                    }
+                }
+            }
+            if !resolvedKeyPath.isEmpty {
+                sshKeyPermissionWarning(path: resolvedKeyPath)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sshKeyPermissionWarning(path: String) -> some View {
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: path) {
+            Text(t("Editor.SSHKeyMissing"))
+                .font(.caption)
+                .foregroundStyle(.orange)
+        } else if let attrs = try? fm.attributesOfItem(atPath: path),
+                  let perms = attrs[.posixPermissions] as? NSNumber,
+                  (perms.uint16Value & 0o077) != 0 {
+            HStack(spacing: 8) {
+                Text(String(format: t("Editor.SSHKeyPermissionsTooOpen"), perms.uint16Value))
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                Button(t("Editor.SSHKeyFixPermissions")) {
+                    try? fm.setAttributes([.posixPermissions: NSNumber(value: Int16(0o600))], ofItemAtPath: path)
+                    model.markDirty()
+                }
+                .controlSize(.small)
+            }
+        }
     }
 
     /// Connections offered as this one's jump host: every ssh connection in the file except

@@ -57,20 +57,23 @@ public final class ConfConsParser: NSObject, XMLParserDelegate {
     public static func parse(data: Data, password: String = MRNGCrypto.defaultPassword) throws -> ConfCons {
         let header = try run(data)
         var delegate = header
+        guard header.encryptionEngine.uppercased() == "AES",
+              header.blockCipherMode.uppercased() == "GCM" else {
+            throw ConfConsError.fullFileEncryptionUnsupported
+        }
         if header.fullFileEncryption {
             // Everything between the root's tags is one encrypted blob of the nodes. Opened,
             // it is parsed on its own inside a bare root; the root's attributes stay the file's.
             let blob = header.rootText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !blob.isEmpty {
-                guard let inner = MRNGCrypto.decrypt(base64: blob, password: password,
-                                                     iterations: header.kdfIterations) else {
-                    throw ConfConsError.passwordRequired(protected: header.protectedValue,
-                                                         iterations: header.kdfIterations)
-                }
-                let wrapped = "<?xml version=\"1.0\" encoding=\"utf-8\"?><mrng:Connections xmlns:mrng=\"http://mremoteng.org\">"
-                    + inner + "</mrng:Connections>"
-                delegate = try run(Data(wrapped.utf8))
+            guard !blob.isEmpty,
+                  let inner = MRNGCrypto.decrypt(base64: blob, password: password,
+                                                   iterations: header.kdfIterations) else {
+                throw ConfConsError.passwordRequired(protected: header.protectedValue,
+                                                     iterations: header.kdfIterations)
             }
+            let wrapped = "<?xml version=\"1.0\" encoding=\"utf-8\"?><mrng:Connections xmlns:mrng=\"http://mremoteng.org\">"
+                + inner + "</mrng:Connections>"
+            delegate = try run(Data(wrapped.utf8))
         }
         var doc = ConfCons(
             encryptionEngine: header.encryptionEngine,

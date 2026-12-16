@@ -182,10 +182,10 @@ public enum ConfConsSerializer {
         }
         var s = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
         s += "<mrng:Connections xmlns:mrng=\"http://mremoteng.org\" Name=\"Connections\""
-        s += " Export=\"false\" EncryptionEngine=\"\(doc.encryptionEngine)\""
-        s += " BlockCipherMode=\"\(doc.blockCipherMode)\" KdfIterations=\"\(doc.kdfIterations)\""
+        s += " Export=\"false\" EncryptionEngine=\"\(escape(doc.encryptionEngine))\""
+        s += " BlockCipherMode=\"\(escape(doc.blockCipherMode))\" KdfIterations=\"\(doc.kdfIterations)\""
         s += " FullFileEncryption=\"\(doc.fullFileEncryption ? "true" : "false")\" Protected=\"\(escape(doc.protected))\""
-        s += " ConfVersion=\"\(version)\">"
+        s += " ConfVersion=\"\(escape(version))\">"
         s += doc.fullFileEncryption ? body : "\n" + body
         s += "</mrng:Connections>"
         return s

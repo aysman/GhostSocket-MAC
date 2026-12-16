@@ -505,16 +505,29 @@ public final class GhostSocketIntuneSafeSecretStore {
     }
 
     private func atomicWrite(_ data: Data, to destination: URL) throws {
+        let dir = destination.deletingLastPathComponent()
+        let tempURL = dir.appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString).tmp")
         do {
-            try data.write(to: destination, options: [.atomic])
-            try FileManager.default.setAttributes(
-                [.posixPermissions: 0o600],
-                ofItemAtPath: destination.path
+            let created = FileManager.default.createFile(
+                atPath: tempURL.path,
+                contents: data,
+                attributes: [.posixPermissions: 0o600]
             )
+            guard created else {
+                throw StoreError.writeFailed(destination, "Nie udało się utworzyć pliku tymczasowego z uprawnieniami 0600.")
+            }
+            try Self.verifyPermissions(of: tempURL, expected: 0o600)
+            if FileManager.default.fileExists(atPath: destination.path) {
+                _ = try FileManager.default.replaceItemAt(destination, withItemAt: tempURL)
+            } else {
+                try FileManager.default.moveItem(at: tempURL, to: destination)
+            }
             try Self.verifyPermissions(of: destination, expected: 0o600)
         } catch let error as StoreError {
+            try? FileManager.default.removeItem(at: tempURL)
             throw error
         } catch {
+            try? FileManager.default.removeItem(at: tempURL)
             throw StoreError.writeFailed(destination, error.localizedDescription)
         }
     }

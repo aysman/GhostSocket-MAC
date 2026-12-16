@@ -256,6 +256,8 @@ struct SettingsView: View {
                 .tabItem { Label(t("Settings.Appearance"), systemImage: "paintbrush") }
             ToolsSettings()
                 .tabItem { Label(t("Settings.Tools"), systemImage: "wrench.and.screwdriver") }
+            SecuritySettings()
+                .tabItem { Label(t("Settings.Security"), systemImage: "lock.shield") }
             LanguageSettings()
                 .tabItem { Label(t("Settings.Language"), systemImage: "globe") }
         }
@@ -601,5 +603,140 @@ struct LanguageSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+
+struct SecuritySettings: View {
+    @State private var httpCerts: [(endpoint: String, fingerprint: String)] = []
+    @State private var rdpCerts: [(endpoint: String, fingerprint: String)] = []
+    @State private var knownHostsLines: [String] = []
+
+    var body: some View {
+        Form {
+            Section(t("Settings.Security.RDPCerts")) {
+                if rdpCerts.isEmpty {
+                    Text(t("Settings.Security.RDPCertsEmpty"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(rdpCerts, id: \.endpoint) { item in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.endpoint).font(.system(.body, design: .monospaced))
+                                Text(item.fingerprint).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer()
+                            Button(role: .destructive) {
+                                TrustedRDPCertificates.remove(endpoint: item.endpoint)
+                                reload()
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    }
+                    Button(t("Settings.Security.RDPCertsClearAll"), role: .destructive) {
+                        TrustedRDPCertificates.removeAll()
+                        reload()
+                    }
+                }
+            }
+
+            Section(t("Settings.Security.HTTPSCerts")) {
+                if httpCerts.isEmpty {
+                    Text(t("Settings.Security.HTTPSCertsEmpty"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(httpCerts, id: \.endpoint) { item in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.endpoint).font(.system(.body, design: .monospaced))
+                                Text(item.fingerprint).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer()
+                            Button(role: .destructive) {
+                                TrustedCertificates.remove(endpoint: item.endpoint)
+                                reload()
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    }
+                    Button(t("Settings.Security.HTTPSCertsClearAll"), role: .destructive) {
+                        TrustedCertificates.removeAll()
+                        reload()
+                    }
+                }
+            }
+
+            Section(t("Settings.Security.KnownHosts")) {
+                if knownHostsLines.isEmpty {
+                    Text(t("Settings.Security.KnownHostsEmpty"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(Array(knownHostsLines.enumerated()), id: \.offset) { idx, line in
+                        HStack {
+                            Text(line)
+                                .font(.system(.caption, design: .monospaced))
+                                .lineLimit(1)
+                            Spacer()
+                            Button(role: .destructive) {
+                                removeKnownHostLine(at: idx)
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    }
+                    Button(t("Settings.Security.KnownHostsClearAll"), role: .destructive) {
+                        clearKnownHosts()
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear(perform: reload)
+    }
+
+    private func reload() {
+        rdpCerts = TrustedRDPCertificates.allEntries()
+        httpCerts = TrustedCertificates.allEntries()
+        let path = TerminalContainer.appKnownHostsPath()
+        if let content = try? String(contentsOfFile: path, encoding: .utf8) {
+            knownHostsLines = content
+                .components(separatedBy: .newlines)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        } else {
+            knownHostsLines = []
+        }
+    }
+
+    private func writeKnownHostsSecurely(_ body: String) {
+        let path = TerminalContainer.appKnownHostsPath()
+        let data = Data(body.utf8)
+        FileManager.default.createFile(
+            atPath: path,
+            contents: data,
+            attributes: [.posixPermissions: NSNumber(value: Int16(0o600))]
+        )
+    }
+
+    private func removeKnownHostLine(at index: Int) {
+        var updated = knownHostsLines
+        guard updated.indices.contains(index) else { return }
+        updated.remove(at: index)
+        let body = updated.isEmpty ? "" : updated.joined(separator: "\n") + "\n"
+        writeKnownHostsSecurely(body)
+        reload()
+    }
+
+    private func clearKnownHosts() {
+        writeKnownHostsSecurely("")
+        reload()
     }
 }

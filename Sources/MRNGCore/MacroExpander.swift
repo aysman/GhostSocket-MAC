@@ -28,18 +28,60 @@ public enum MacroExpander {
         value.replacingOccurrences(of: "'", with: "'\\''")
     }
 
+    /// Detects %Password% regardless of letter casing (%password%, %PASSWORD%, etc.).
+    public static func containsPasswordMacro(_ template: String) -> Bool {
+        template.range(of: "%password%", options: [.caseInsensitive]) != nil
+    }
+
+    /// Returns a minimal, scrubbed environment dictionary for external tool subprocesses,
+    /// stripping secret-bearing variables (tokens, API keys, credentials) while preserving
+    /// standard terminal/locale variables and SSH_AUTH_SOCK.
+    public static func sanitizedEnvironment(
+        from env: [String: String] = ProcessInfo.processInfo.environment
+    ) -> [String: String] {
+        let allowedExact: Set<String> = [
+            "PATH", "HOME", "USER", "LOGNAME", "SHELL",
+            "TERM", "COLORTERM", "TMPDIR", "LANG", "SSH_AUTH_SOCK"
+        ]
+        let secretFragments = [
+            "TOKEN", "SECRET", "PASSWORD", "PASSWD",
+            "CREDENTIAL", "API_KEY", "APIKEY", "PRIVATE_KEY",
+            "AWS_", "GITHUB_", "OPENAI_", "ANTHROPIC_", "GEMINI_"
+        ]
+
+        var clean: [String: String] = [:]
+        for (key, value) in env {
+            let upper = key.uppercased()
+            if secretFragments.contains(where: { upper.contains($0) }) {
+                continue
+            }
+            if allowedExact.contains(upper) || upper.hasPrefix("LC_") {
+                clean[key] = value
+            }
+        }
+        if clean["TERM"] == nil {
+            clean["TERM"] = "xterm-256color"
+        }
+        return clean
+    }
+
     /// Single-pass scanner for External Tool macros: prevents recursive macro expansion
     /// (e.g. %Name% containing "%Port%") and handles surrounding single/double quotes safely.
     public static func substituteMacros(_ template: String, node: MRNGNode) -> String {
-        let map: [String: String] = [
-            "%Host%": node.hostname,
-            "%Hostname%": node.hostname,
-            "%Username%": node.username,
-            "%User%": node.username,
-            "%Port%": "\(node.port)",
-            "%Domain%": node.domain,
-            "%Name%": node.name,
-            "%Description%": node.descr,
+        let uriScheme = node.protocolType.lowercased()
+        let uri = node.hostname.isEmpty ? "" : "\(uriScheme)://\(node.hostname):\(node.port)"
+        let entries: [(key: String, value: String)] = [
+            ("%hostname%", node.hostname),
+            ("%host%", node.hostname),
+            ("%username%", node.username),
+            ("%user%", node.username),
+            ("%port%", "\(node.port)"),
+            ("%domain%", node.domain),
+            ("%name%", node.name),
+            ("%description%", node.descr),
+            ("%uri%", uri),
+            ("%macaddress%", node.attributes["MacAddress"] ?? ""),
+            ("%userfield%", node.attributes["UserField"] ?? ""),
         ]
 
         var result = ""
@@ -73,12 +115,18 @@ public enum MacroExpander {
             }
 
             if ch == "%" {
+                let remaining = template[idx...]
                 var matchedKey: String?
                 var matchedVal: String?
-                for (k, v) in map where template[idx...].hasPrefix(k) {
-                    matchedKey = k
-                    matchedVal = v
-                    break
+                for entry in entries {
+                    if remaining.count >= entry.key.count {
+                        let candidate = remaining.prefix(entry.key.count)
+                        if candidate.caseInsensitiveCompare(entry.key) == .orderedSame {
+                            matchedKey = entry.key
+                            matchedVal = entry.value
+                            break
+                        }
+                    }
                 }
                 if let k = matchedKey, let v = matchedVal {
                     switch quoteState {

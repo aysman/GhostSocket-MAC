@@ -48,15 +48,16 @@ build_table() { # $1 = en | ro
 for f in README.md README.ro.md; do
     case "$f" in *.ro.md) LANG_CODE=ro ;; *) LANG_CODE=en ;; esac
     TABLE="$(build_table "$LANG_CODE")"
-    python3 - "$ROOT/$f" <<PY
-import pathlib, sys
+    TABLE="$TABLE" python3 - "$ROOT/$f" <<'PY'
+import os, pathlib, sys
 p = pathlib.Path(sys.argv[1]); s = p.read_text()
 start, end = "<!-- downloads:start -->", "<!-- downloads:end -->"
 if start not in s:
     sys.exit(f"{p.name}: lipsesc marcajele {start} / {end}")
 a = s.index(start) + len(start)
 b = s.index(end)
-p.write_text(s[:a] + "\n\n" + """$TABLE""" + "\n\n" + s[b:])
+table = os.environ["TABLE"]
+p.write_text(s[:a] + "\n\n" + table + "\n\n" + s[b:])
 print(f"{p.name}: tabel actualizat")
 PY
 done

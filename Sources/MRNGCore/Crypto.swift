@@ -11,6 +11,9 @@ import Crypto
 #if canImport(CommonCrypto)
 import CommonCrypto
 #endif
+#if canImport(Security)
+import Security
+#endif
 
 /// Reimplementation of mRemoteNG's encryption scheme
 /// (EncryptionEngine="AES", BlockCipherMode="GCM").
@@ -21,6 +24,9 @@ public enum MRNGCrypto {
     public static let defaultPassword = "mR3m"
 
     public static func pbkdf2SHA1(password: String, salt: Data, iterations: Int, keyLength: Int) -> Data {
+        guard iterations > 0, iterations <= 10_000_000, keyLength > 0, !salt.isEmpty else {
+            return Data()
+        }
         #if canImport(CommonCrypto)
         var derived = Data(count: keyLength)
         let pwBytes = Array(password.utf8)
@@ -34,7 +40,7 @@ public enum MRNGCrypto {
                 UInt32(iterations),
                 out.bindMemory(to: UInt8.self).baseAddress, keyLength)
         }
-        precondition(status == kCCSuccess, "PBKDF2 failed: \(status)")
+        guard status == kCCSuccess else { return Data() }
         return derived
         #else
         // RFC 2898 PBKDF2-HMAC-SHA1 dla Linuxa i Windowsa (swift-crypto)
@@ -74,11 +80,14 @@ public enum MRNGCrypto {
         let tag = body.suffix(16)
         let ciphertext = body.prefix(body.count - 16)
 
-        let key = pbkdf2SHA1(password: password, salt: Data(salt), iterations: iterations, keyLength: 32)
+        var key = pbkdf2SHA1(password: password, salt: Data(salt), iterations: iterations, keyLength: 32)
+        defer { wipe(&key) }
+        guard key.count == 32 else { return nil }
         do {
             let gcmNonce = try AES.GCM.Nonce(data: nonce)
             let box = try AES.GCM.SealedBox(nonce: gcmNonce, ciphertext: ciphertext, tag: tag)
-            let plain = try AES.GCM.open(box, using: SymmetricKey(data: key), authenticating: Data(salt))
+            var plain = try AES.GCM.open(box, using: SymmetricKey(data: key), authenticating: Data(salt))
+            defer { wipe(&plain) }
             return String(data: plain, encoding: .utf8)
         } catch {
             return nil
@@ -114,10 +123,14 @@ public enum MRNGCrypto {
     public static func encrypt(plaintext: String, password: String, iterations: Int) -> String? {
         let salt = randomBytes(16)
         let nonce = randomBytes(16)
-        let key = pbkdf2SHA1(password: password, salt: salt, iterations: iterations, keyLength: 32)
+        var key = pbkdf2SHA1(password: password, salt: salt, iterations: iterations, keyLength: 32)
+        defer { wipe(&key) }
+        guard key.count == 32 else { return nil }
         do {
             let gcmNonce = try AES.GCM.Nonce(data: nonce)
-            let sealed = try AES.GCM.seal(Data(plaintext.utf8), using: SymmetricKey(data: key),
+            var plainBytes = Data(plaintext.utf8)
+            defer { wipe(&plainBytes) }
+            let sealed = try AES.GCM.seal(plainBytes, using: SymmetricKey(data: key),
                                           nonce: gcmNonce, authenticating: salt)
             var out = Data()
             out.append(salt)
@@ -130,7 +143,25 @@ public enum MRNGCrypto {
         }
     }
 
+    private static func wipe(_ data: inout Data) {
+        data.withUnsafeMutableBytes { buf in
+            guard let base = buf.baseAddress, !buf.isEmpty else { return }
+            #if canImport(Darwin)
+            _ = memset_s(base, buf.count, 0, buf.count)
+            #else
+            buf.initializeMemory(as: UInt8.self, repeating: 0)
+            #endif
+        }
+        data = Data()
+    }
+
     private static func randomBytes(_ count: Int) -> Data {
+        #if canImport(Security)
+        var bytes = [UInt8](repeating: 0, count: count)
+        if SecRandomCopyBytes(kSecRandomDefault, count, &bytes) == errSecSuccess {
+            return Data(bytes)
+        }
+        #endif
         var g = SystemRandomNumberGenerator()
         return Data((0..<count).map { _ in UInt8.random(in: UInt8.min...UInt8.max, using: &g) })
     }

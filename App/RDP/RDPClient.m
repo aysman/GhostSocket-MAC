@@ -77,6 +77,8 @@ static void core_onConnected(void *ctx, int w, int h) {
 // it, and a frame tagged premultiplied with alpha 0 is a transparent desktop. So the copy
 // forces the byte on as it goes: the same streaming pass as the memcpy it replaces.
 static void core_onImage(void *ctx, const uint8_t *bgra, int w, int h, int stride) {
+    if (!bgra || w <= 0 || h <= 0 || stride < w * 4) return;
+    if ((size_t)h > SIZE_MAX / (size_t)stride) return;
     RDPClient *self = (__bridge RDPClient *)ctx;
     size_t len = (size_t)stride * (size_t)h;
     uint32_t *copy = malloc(len);
@@ -122,18 +124,22 @@ static void core_onDisconnected(void *ctx, const char *err, const char *reasonKe
 // A CF_DIB payload is a BITMAPINFOHEADER + pixels with NO 14-byte BITMAPFILEHEADER.
 // Prepend one so ImageIO/NSBitmapImageRep can decode it.
 static NSData *mrng_dibToBmp(NSData *dib) {
-    if (dib.length < 40) return nil;
+    if (!dib || dib.length < 40 || dib.length > (NSUInteger)(UINT32_MAX - 14)) return nil;
     const uint8_t *b = dib.bytes;
     uint32_t biSize = OSReadLittleInt32(b, 0);
+    if (biSize < 40 || biSize > dib.length) return nil;
     uint16_t biBitCount = OSReadLittleInt16(b, 14);
     uint32_t biClrUsed = OSReadLittleInt32(b, 32);
-    uint32_t paletteSize = 0;
+    uint64_t paletteSize = 0;
     if (biBitCount <= 8) {
+        if (biClrUsed > 256) return nil;
         uint32_t colors = biClrUsed ? biClrUsed : (1u << biBitCount);
-        paletteSize = colors * 4;
+        paletteSize = (uint64_t)colors * 4ULL;
     }
-    uint32_t offBits = 14 + biSize + paletteSize;
-    uint32_t fileSize = 14 + (uint32_t)dib.length;
+    uint64_t offBits64 = 14ULL + (uint64_t)biSize + paletteSize;
+    if (offBits64 > (uint64_t)dib.length + 14ULL || offBits64 > UINT32_MAX) return nil;
+    uint32_t offBits = (uint32_t)offBits64;
+    uint32_t fileSize = 14u + (uint32_t)dib.length;
     uint8_t hdr[14] = {0};
     hdr[0] = 'B'; hdr[1] = 'M';
     OSWriteLittleInt32(hdr, 2, fileSize);

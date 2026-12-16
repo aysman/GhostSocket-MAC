@@ -552,6 +552,7 @@ final class AppModel: ObservableObject {
 
         do {
             try xml.write(to: targetURL, atomically: true, encoding: .utf8)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: targetURL.path)
         } catch {
             let alert = NSAlert()
             alert.alertStyle = .warning
@@ -640,6 +641,7 @@ final class AppModel: ObservableObject {
                 return String(format: t("Error.SaveFailed"), t("Error.EncryptionFailed"))
             }
             try xml.write(to: url, atomically: true, encoding: String.Encoding.utf8)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
             return nil
         } catch {
             return String(format: t("Error.SaveFailed"), error.localizedDescription)
@@ -1215,6 +1217,7 @@ final class AppModel: ObservableObject {
         backUp(url)
         do {
             try xml.write(to: url, atomically: true, encoding: .utf8)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
             dirty = false
         } catch {
             loadError = String(format: t("Error.SaveFailed"), error.localizedDescription)
@@ -1490,7 +1493,7 @@ final class AppModel: ObservableObject {
 
     /// Run an external tool in a terminal tab (via /bin/sh -lc).
     func runTool(_ tool: ExternalTool, on node: MRNGNode, title: String? = nil) {
-        guard !tool.commandLine.contains("%Password%") else {
+        guard !MacroExpander.containsPasswordMacro(tool.commandLine) else {
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = "External Tool blocked"

@@ -27,8 +27,11 @@ final class MRNGCoreTests: XCTestCase {
         XCTAssertTrue(sshSpec.arguments.contains("-p"))
         XCTAssertTrue(sshSpec.arguments.contains("2222"))
         XCTAssertTrue(sshSpec.arguments.contains("IPQoS=none"))
-        XCTAssertTrue(sshSpec.arguments.contains("-J"))
-        XCTAssertTrue(sshSpec.arguments.contains("jump1.example.com,jump2.example.com"))
+        let proxyArg = sshSpec.arguments.first { $0.hasPrefix("ProxyCommand=") } ?? ""
+        XCTAssertTrue(proxyArg.contains("jump1.example.com"))
+        XCTAssertTrue(proxyArg.contains("jump2.example.com"))
+        XCTAssertTrue(proxyArg.contains("UserKnownHostsFile=") && proxyArg.contains("/tmp/known_hosts"))
+        XCTAssertEqual(TerminalCommandBuilder.jumpArguments(for: ["jump1.example.com", "jump2.example.com"]), ["-J", "jump1.example.com,jump2.example.com"])
         XCTAssertTrue(sshSpec.arguments.contains("PubkeyAuthentication=no"))
         XCTAssertEqual(sshSpec.arguments.suffix(2), ["--", "admin@10.10.1.5"])
 
@@ -100,5 +103,187 @@ final class MRNGCoreTests: XCTestCase {
         XCTAssertEqual(spec.gateway?.domain, "EXT")
         XCTAssertEqual(spec.gateway?.username, "gwuser")
         XCTAssertEqual(spec.gateway?.password, "GwPass!2")
+    }
+
+
+    func testConfConsParserSerializerRoundTripAndExporterSanitization() throws {
+        let folder = MRNGNode.makeContainer(name: "CoreNetwork")
+        let vaultID = UUID().uuidString.lowercased()
+        folder.attributes[MRNGNode.credentialIdAttribute] = vaultID
+
+        let sshNode = MRNGNode.makeConnection(name: "CoreRouter01", protocolType: "SSH2", hostname: "10.99.0.1")
+        sshNode.attributes["Username"] = "netops"
+        sshNode.attributes["Password"] = MRNGCrypto.encrypt(plaintext: "RouterPass!", password: MRNGCrypto.defaultPassword, iterations: 1000) ?? ""
+        sshNode.attributes[MRNGNode.jumpConnectionAttribute] = "bastion-id"
+        sshNode.attributes[MRNGNode.oobEnabledAttribute] = "true"
+        sshNode.parent = folder
+        folder.children.append(sshNode)
+
+        let doc = ConfCons(
+            encryptionEngine: "AES",
+            blockCipherMode: "GCM",
+            kdfIterations: 1000,
+            fullFileEncryption: false,
+            protected: MRNGCrypto.makeProtected(password: MRNGCrypto.defaultPassword, iterations: 1000) ?? "",
+            confVersion: "2.6",
+            roots: [folder]
+        )
+
+        guard let xml = ConfConsSerializer.serialize(doc) else {
+            XCTFail("Serialization returned nil")
+            return
+        }
+        let reparsed = try ConfConsParser.parse(data: Data(xml.utf8))
+        XCTAssertEqual(reparsed.roots.count, 1)
+        XCTAssertEqual(reparsed.roots.first?.children.first?.hostname, "10.99.0.1")
+
+        let exportedDoc = MRemoteNGExporter.makeExportDocument(
+            from: reparsed,
+            options: MRemoteNGExportOptions(credentialsOption: .excludePassword, mRemoteNGCompatible: true)
+        )
+        let exportedConn = try XCTUnwrap(exportedDoc.roots.first?.children.first)
+        XCTAssertEqual(exportedConn.attributes["Password"], "")
+        XCTAssertNil(exportedConn.attributes[MRNGNode.jumpConnectionAttribute])
+        XCTAssertNil(exportedConn.attributes[MRNGNode.oobEnabledAttribute])
+        XCTAssertNil(exportedConn.attributes[MRNGNode.credentialIdAttribute])
+    }
+
+    func testRoyalTSImporterBlocksXXEAndImportsConnections() throws {
+        let xxePayload = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <!DOCTYPE rts [ <!ENTITY xxe SYSTEM "file:///etc/passwd"> ]>
+        <RTSZDocument>
+          <RoyalFolder>
+            <ID>11111111-1111-1111-1111-111111111111</ID>
+            <Name>&xxe;</Name>
+            <ParentID>00000000-0000-0000-0000-000000000000</ParentID>
+          </RoyalFolder>
+          <RoyalSSHConnection>
+            <ID>22222222-2222-2222-2222-222222222222</ID>
+            <Name>EdgeSwitch</Name>
+            <URI>10.1.2.3</URI>
+            <Port>22</Port>
+            <ParentID>11111111-1111-1111-1111-111111111111</ParentID>
+          </RoyalSSHConnection>
+        </RTSZDocument>
+        """
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("test-xxe-\(UUID().uuidString).rtsx")
+        try Data(xxePayload.utf8).write(to: tempURL)
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+
+        let result = try RoyalTSImporter.load(fileURL: tempURL)
+        let folderName = result.roots.first?.name ?? ""
+        XCTAssertFalse(folderName.contains("root:"), "XXE external entity must not resolve /etc/passwd")
+        XCTAssertEqual(result.roots.first?.children.first?.hostname, "10.1.2.3")
+    }
+
+
+    func testSSHPrivateKeyInheritanceAndCommandBuilder() {
+        let folder = MRNGNode.makeContainer(name: "Infra")
+        folder.attributes[MRNGNode.sshKeyPathAttribute] = "~/.ssh/id_ed25519_infra"
+
+        let conn = MRNGNode.makeConnection(name: "Edge01", protocolType: "SSH2", hostname: "10.0.1.1")
+        conn.attributes[MRNGNode.inheritSshKeyPathAttribute] = "true"
+        conn.parent = folder
+        folder.children.append(conn)
+
+        XCTAssertTrue(conn.sshKeyPath.hasSuffix("/.ssh/id_ed25519_infra"))
+        XCTAssertFalse(conn.sshKeyPath.hasPrefix("~"))
+
+        let spec = TerminalCommandBuilder.sshCommand(
+            hostname: conn.hostname,
+            port: 22,
+            username: "admin",
+            hasPassword: true,
+            identityFile: conn.sshKeyPath,
+            jumpSpecs: [],
+            knownHostsPath: "/tmp/kh",
+            transportMode: .system
+        )
+        XCTAssertTrue(spec.arguments.contains("-i"))
+        XCTAssertTrue(spec.arguments.contains(conn.sshKeyPath))
+        XCTAssertTrue(spec.arguments.contains("PubkeyAuthentication=yes"))
+    }
+
+
+    func testJumpHostProxyCommandIsolatesKnownHosts() {
+        let spec = TerminalCommandBuilder.sshCommand(
+            hostname: "10.20.30.40",
+            port: 22,
+            username: "netadmin",
+            hasPassword: false,
+            identityFile: nil,
+            jumpSpecs: ["bastion1@192.0.2.1:2222", "bastion2@198.51.100.2"],
+            knownHostsPath: "/Users/test/Library/Application Support/GhostSocket/known_hosts",
+            transportMode: .system
+        )
+        let proxyArg = spec.arguments.first { $0.hasPrefix("ProxyCommand=") }
+        XCTAssertNotNil(proxyArg)
+        XCTAssertTrue(proxyArg?.contains("UserKnownHostsFile=") ?? false)
+        XCTAssertTrue(proxyArg?.contains("bastion1@192.0.2.1") ?? false)
+        XCTAssertTrue(proxyArg?.contains("-p 2222") ?? false)
+        XCTAssertTrue(proxyArg?.contains("bastion2@198.51.100.2") ?? false)
+    }
+
+
+    func testMacroExpanderQuotesShellArgumentsBlocksPasswordAndSanitizesEnv() {
+        let node = MRNGNode.makeConnection(name: "Core; rm -rf /", protocolType: "SSH2", hostname: "10.0.0.1")
+        node.attributes["Username"] = "ops$admin"
+        node.attributes["Port"] = "2222"
+
+        let expanded = MacroExpander.substituteMacros("ping -p %PORT% %host% \"%Username%\" '%Name%'", node: node)
+        XCTAssertEqual(expanded, "ping -p '2222' '10.0.0.1' \"ops\\$admin\" 'Core; rm -rf /'")
+
+        XCTAssertTrue(MacroExpander.containsPasswordMacro("echo %Password%"))
+        XCTAssertTrue(MacroExpander.containsPasswordMacro("echo %password%"))
+        XCTAssertTrue(MacroExpander.containsPasswordMacro("echo %PASSWORD%"))
+        XCTAssertFalse(MacroExpander.containsPasswordMacro("echo %Username%"))
+
+        let cleanEnv = MacroExpander.sanitizedEnvironment(from: [
+            "PATH": "/usr/bin:/bin",
+            "HOME": "/Users/test",
+            "LC_ALL": "en_US.UTF-8",
+            "GITHUB_TOKEN": "ghp_secret",
+            "AWS_SECRET_ACCESS_KEY": "secret",
+            "CUSTOM_API_KEY": "12345"
+        ])
+        XCTAssertEqual(cleanEnv["PATH"], "/usr/bin:/bin")
+        XCTAssertEqual(cleanEnv["LC_ALL"], "en_US.UTF-8")
+        XCTAssertNil(cleanEnv["GITHUB_TOKEN"])
+        XCTAssertNil(cleanEnv["AWS_SECRET_ACCESS_KEY"])
+        XCTAssertNil(cleanEnv["CUSTOM_API_KEY"])
+    }
+
+
+    func testExporterStripsOOBCredentialsAndVaultIDsWhenExcludingCredentials() {
+        let node = MRNGNode.makeConnection(name: "Switch-Core", protocolType: "SSH2", hostname: "10.1.1.1")
+        node.attributes["Username"] = "netadmin"
+        node.attributes["Password"] = "enc-pass"
+        node.attributes[MRNGNode.oobUsernameAttribute] = "console-user"
+        node.attributes[MRNGNode.oobPasswordAttribute] = "enc-oob-pass"
+        node.attributes[MRNGNode.credentialIdAttribute] = UUID().uuidString
+        node.attributes[MRNGNode.oobCredentialIdAttribute] = UUID().uuidString
+
+        let doc = ConfCons(
+            encryptionEngine: "AES",
+            blockCipherMode: "GCM",
+            kdfIterations: 1000,
+            fullFileEncryption: false,
+            protected: "",
+            confVersion: "2.6",
+            roots: [node]
+        )
+
+        let exported = MRemoteNGExporter.makeExportDocument(
+            from: doc,
+            options: MRemoteNGExportOptions(credentialsOption: .excludeUsernameAndPassword, mRemoteNGCompatible: false)
+        )
+        let exportedNode = exported.roots[0]
+        XCTAssertEqual(exportedNode.attributes["Username"], "")
+        XCTAssertEqual(exportedNode.attributes["Password"], "")
+        XCTAssertEqual(exportedNode.attributes[MRNGNode.oobUsernameAttribute], "")
+        XCTAssertEqual(exportedNode.attributes[MRNGNode.oobPasswordAttribute], "")
+        XCTAssertEqual(exportedNode.attributes[MRNGNode.credentialIdAttribute], "")
+        XCTAssertEqual(exportedNode.attributes[MRNGNode.oobCredentialIdAttribute], "")
     }
 }

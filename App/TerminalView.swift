@@ -1435,6 +1435,7 @@ struct TerminalContainer: NSViewRepresentable {
                 port: node.port,
                 username: node.username,
                 hasPassword: !session.password.isEmpty,
+                identityFile: node.sshKeyPath.isEmpty ? nil : node.sshKeyPath,
                 jumpSpecs: hops,
                 knownHostsPath: appKnownHostsPath(),
                 transportMode: transportMode
@@ -1443,13 +1444,18 @@ struct TerminalContainer: NSViewRepresentable {
 
         case .telnet:
             let spec = TerminalCommandBuilder.telnetCommand(hostname: node.hostname, port: node.port)
-            return Launch(executable: "/usr/bin/\(spec.executableName)", args: spec.arguments)
+            let telnetCandidates = ["/opt/homebrew/bin/telnet", "/usr/local/bin/telnet", "/usr/bin/telnet"]
+            if let telnetPath = telnetCandidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) {
+                return Launch(executable: telnetPath, args: spec.arguments)
+            }
+            return Launch(executable: "/usr/bin/nc", args: [node.hostname, "\(node.port)"])
 
         case .sftp:
             let spec = TerminalCommandBuilder.sftpCommand(
                 hostname: node.hostname,
                 port: node.port,
                 username: node.username,
+                identityFile: node.sshKeyPath.isEmpty ? nil : node.sshKeyPath,
                 jumpSpecs: hops,
                 knownHostsPath: appKnownHostsPath(),
                 transportMode: transportMode
@@ -1460,7 +1466,7 @@ struct TerminalContainer: NSViewRepresentable {
             return Launch(
                 executable: "/bin/sh",
                 args: ["-lc", session.command ?? "echo 'no command'"],
-                environment: nil
+                environment: MacroExpander.sanitizedEnvironment().sorted(by: { $0.key < $1.key }).map { "\($0.key)=\($0.value)" }
             )
 
         default:

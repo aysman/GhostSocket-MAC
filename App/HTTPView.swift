@@ -34,6 +34,46 @@ enum TrustedCertificates {
         writeKeychain(account: storageKey(host: host, port: port), value: fingerprint)
     }
 
+    static func allEntries() -> [(endpoint: String, fingerprint: String)] {
+        migrateLegacyIfNeeded()
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let items = result as? [[String: Any]] else {
+            return []
+        }
+        return items.compactMap { item in
+            guard let account = item[kSecAttrAccount as String] as? String,
+                  let data = item[kSecValueData as String] as? Data,
+                  let fp = String(data: data, encoding: .utf8) else { return nil }
+            return (endpoint: account, fingerprint: fp)
+        }
+        .sorted { $0.endpoint < $1.endpoint }
+    }
+
+    static func remove(endpoint: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: endpoint
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
+    static func removeAll() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
     private static func migrateLegacyIfNeeded() {
         guard let legacy = UserDefaults.standard.dictionary(forKey: legacyKey) as? [String: String] else {
             return
@@ -91,7 +131,10 @@ final class MacOSTrustedCertificatesStore: CertificateTrustStore {
     }
 
     func removeTrustedFingerprint(forHost host: String, port: Int) {
-        TrustedCertificates.trust(host: host, port: port, fingerprint: "")
+        TrustedCertificates.remove(endpoint: "\(host.lowercased()):\(port)")
+        if port == 443 {
+            TrustedCertificates.remove(endpoint: host.lowercased())
+        }
     }
 }
 
@@ -110,6 +153,12 @@ final class MacOSTrustedCertificatesStore: CertificateTrustStore {
 final class HTTPSWebView: WKWebView, WKNavigationDelegate {
     var autofillUser: String = ""
     var autofillPass: String = ""
+
+    deinit {
+        stopLoading()
+        autofillUser = ""
+        autofillPass = ""
+    }
     /// The hostname, scheme, and port from confCons.xml. Credentials go to this origin only.
     var expectedHost: String = ""
     var expectedScheme: String = "https"
@@ -317,18 +366,24 @@ final class HTTPSWebView: WKWebView, WKNavigationDelegate {
 struct HTTPContainer: NSViewRepresentable {
     let session: Session
 
+    private func applyOriginAndCredentials(to webView: HTTPSWebView) {
+        let resolvedURL = Self.url(for: session.node)
+        let scheme = (resolvedURL?.scheme ?? session.node.protocolType).lowercased()
+        let defaultPort = (scheme == "https") ? 443 : 80
+        let effectivePort = resolvedURL?.port ?? (session.node.port > 0 ? session.node.port : defaultPort)
+        let resolvedHost = resolvedURL?.host ?? session.node.hostname
+        webView.autofillUser = session.node.username
+        webView.autofillPass = session.password
+        webView.expectedHost = resolvedHost
+        webView.expectedScheme = scheme
+        webView.expectedPort = effectivePort
+    }
+
     func makeNSView(context: Context) -> HTTPSWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         let webView = HTTPSWebView(frame: .zero, configuration: config)
-        let scheme = session.node.protocolType.lowercased()
-        let defaultPort = (scheme == "https") ? 443 : 80
-        let effectivePort = session.node.port > 0 ? session.node.port : defaultPort
-        webView.autofillUser = session.node.username
-        webView.autofillPass = session.password
-        webView.expectedHost = session.node.hostname
-        webView.expectedScheme = scheme
-        webView.expectedPort = effectivePort
+        applyOriginAndCredentials(to: webView)
         webView.navigationDelegate = webView
         if let url = Self.url(for: session.node) {
             webView.load(URLRequest(url: url))
@@ -337,14 +392,7 @@ struct HTTPContainer: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: HTTPSWebView, context: Context) {
-        let scheme = session.node.protocolType.lowercased()
-        let defaultPort = (scheme == "https") ? 443 : 80
-        let effectivePort = session.node.port > 0 ? session.node.port : defaultPort
-        nsView.autofillUser = session.node.username
-        nsView.autofillPass = session.password
-        nsView.expectedHost = session.node.hostname
-        nsView.expectedScheme = scheme
-        nsView.expectedPort = effectivePort
+        applyOriginAndCredentials(to: nsView)
     }
 
     static func url(for node: MRNGNode) -> URL? {

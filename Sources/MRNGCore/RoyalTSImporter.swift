@@ -214,7 +214,7 @@ public enum RoyalTSImporter {
             guard let d = try? Data(contentsOf: url) else { throw ImportError.unreadable }
             data = d
         }
-        guard let doc = try? XMLDocument(data: data, options: [.nodePreserveWhitespace]) else {
+        guard let doc = try? XMLDocument(data: data, options: [.nodePreserveWhitespace, .nodeLoadExternalEntitiesNever]) else {
             throw ImportError.unreadable
         }
         return doc
@@ -237,14 +237,24 @@ public enum RoyalTSImporter {
                 ? "/usr/bin/unzip" : "/usr/bin/env"
             p.executableURL = URL(fileURLWithPath: unzipPath)
             p.arguments = unzipPath == "/usr/bin/unzip"
-                ? ["-p", url.path, entryName]
-                : ["unzip", "-p", url.path, entryName]
+                ? ["-p", "--", url.path, entryName]
+                : ["unzip", "-p", "--", url.path, entryName]
             #endif
             let pipe = Pipe()
             p.standardOutput = pipe
             p.standardError = FileHandle.nullDevice
             do { try p.run() } catch { throw ImportError.unreadable }
-            let out = pipe.fileHandleForReading.readDataToEndOfFile()
+            let maxDecompressedBytes = 64 * 1024 * 1024
+            var out = Data()
+            while true {
+                let chunk = pipe.fileHandleForReading.readData(ofLength: 65_536)
+                if chunk.isEmpty { break }
+                if out.count + chunk.count > maxDecompressedBytes {
+                    p.terminate()
+                    throw ImportError.unreadable
+                }
+                out.append(chunk)
+            }
             p.waitUntilExit()
             guard p.terminationStatus == 0, !out.isEmpty else { throw ImportError.unreadable }
             return out

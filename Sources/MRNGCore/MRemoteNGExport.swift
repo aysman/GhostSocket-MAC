@@ -28,15 +28,23 @@ public enum MRemoteNGExporter {
     ]
 
     private static let usernameKeys: [String] = [
-        "Username", "RDGatewayUsername", "VNCProxyUsername"
+        "Username", "RDGatewayUsername", "VNCProxyUsername", MRNGNode.oobUsernameAttribute
     ]
 
     private static let passwordKeys: [String] = [
-        "Password", "RDGatewayPassword", "VNCProxyPassword"
+        "Password", "RDGatewayPassword", "VNCProxyPassword", MRNGNode.oobPasswordAttribute
+    ]
+
+    private static let vaultReferenceKeys: [String] = [
+        MRNGNode.credentialIdAttribute, MRNGNode.oobCredentialIdAttribute
     ]
 
     private static let ghostSocketOnlyAttributes: Set<String> = [
         MRNGNode.jumpConnectionAttribute,
+        MRNGNode.sshKeyPathAttribute,
+        MRNGNode.inheritSshKeyPathAttribute,
+        MRNGNode.credentialIdAttribute,
+        MRNGNode.inheritCredentialIdAttribute,
         MRNGNode.oobEnabledAttribute,
         MRNGNode.inheritOobAttribute,
         MRNGNode.oobCredentialIdAttribute,
@@ -171,7 +179,7 @@ public enum MRemoteNGExporter {
             case .excludePassword:
                 clearKeys(Self.passwordKeys, in: copy)
             case .excludeUsernameAndPassword:
-                clearKeys(Self.usernameKeys + Self.passwordKeys, in: copy)
+                clearKeys(Self.usernameKeys + Self.passwordKeys + Self.vaultReferenceKeys, in: copy)
             }
 
             if options.mRemoteNGCompatible {

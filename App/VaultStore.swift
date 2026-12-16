@@ -273,12 +273,22 @@ final class VaultStore: ObservableObject {
         }
     }
 
+    private func wipeData(_ data: inout Data) {
+        data.withUnsafeMutableBytes { buf in
+            guard let base = buf.baseAddress, !buf.isEmpty else { return }
+            _ = memset_s(base, buf.count, 0, buf.count)
+        }
+        data = Data()
+    }
+
     private func getOrCreateDeviceKey() -> SymmetricKey? {
-        if let existing = readKeychainItem(service: keychainService, account: deviceKeyAccount),
+        if var existing = readKeychainItem(service: keychainService, account: deviceKeyAccount),
            existing.count == 32 {
+            defer { wipeData(&existing) }
             return SymmetricKey(data: existing)
         }
-        let raw = randomBytes(count: 32)
+        var raw = randomBytes(count: 32)
+        defer { wipeData(&raw) }
         guard (try? writeKeychainItem(service: keychainService, account: deviceKeyAccount, data: raw)) != nil else {
             return nil
         }
@@ -286,7 +296,8 @@ final class VaultStore: ObservableObject {
     }
 
     private func persist(salt: Data?, iterations: Int) throws {
-        let plainData = try JSONEncoder().encode(credentials)
+        var plainData = try JSONEncoder().encode(credentials)
+        defer { wipeData(&plainData) }
         let encryptionKey: SymmetricKey
 
         if hasMasterPassword {
@@ -313,14 +324,19 @@ final class VaultStore: ObservableObject {
 
     private func decryptPayload(_ ciphertext: Data, using key: SymmetricKey) throws -> [VaultCredential] {
         let box = try AES.GCM.SealedBox(combined: ciphertext)
-        let decrypted = try AES.GCM.open(box, using: key)
+        var decrypted = try AES.GCM.open(box, using: key)
+        defer { wipeData(&decrypted) }
         return try JSONDecoder().decode([VaultCredential].self, from: decrypted)
     }
 
     private func deriveKey(password: String, salt: Data, iterations: Int) -> SymmetricKey? {
         guard iterations > 0, iterations <= 10_000_000, !salt.isEmpty else { return nil }
         var derived = Data(count: 32)
-        let passwordData = Data(password.utf8)
+        var passwordData = Data(password.utf8)
+        defer {
+            wipeData(&derived)
+            wipeData(&passwordData)
+        }
         let status = derived.withUnsafeMutableBytes { derivedBytes in
             salt.withUnsafeBytes { saltBytes in
                 passwordData.withUnsafeBytes { passBytes in

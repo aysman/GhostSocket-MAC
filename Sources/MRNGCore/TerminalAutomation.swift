@@ -102,9 +102,46 @@ public enum TerminalCommandBuilder {
         mode == .ipQoSDisabled ? ["-o", "IPQoS=none"] : []
     }
 
-    public static func jumpArguments(for jumpSpecs: [String]) -> [String] {
+    public static func jumpArguments(
+        for jumpSpecs: [String],
+        knownHostsPath: String? = nil
+    ) -> [String] {
         guard !jumpSpecs.isEmpty else { return [] }
-        return ["-J", jumpSpecs.joined(separator: ",")]
+        guard let kh = knownHostsPath, !kh.isEmpty else {
+            return ["-J", jumpSpecs.joined(separator: ",")]
+        }
+        // Budujemy łańcuch ProxyCommand z odizolowanym UserKnownHostsFile oraz algorytmami legacy,
+        // aby bastiony nie korzystały z systemowego ~/.ssh/known_hosts.
+        let quotedKH = MacroExpander.shellQuoted(kh)
+        var proxyCmd = ""
+        for (idx, rawSpec) in jumpSpecs.enumerated() {
+            let (target, port) = splitJumpSpec(rawSpec)
+            let quotedTarget = MacroExpander.shellQuoted(target)
+            let portFlag = port != nil ? " -p \(port!)" : ""
+            let nestedProxy = idx > 0 ? " -o ProxyCommand=\(MacroExpander.shellQuoted(proxyCmd))" : ""
+            proxyCmd = "ssh\(portFlag)\(nestedProxy) -o UserKnownHostsFile=\(quotedKH) -o StrictHostKeyChecking=accept-new -o KexAlgorithms=+diffie-hellman-group14-sha1 -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -W %h:%p -- \(quotedTarget)"
+        }
+        return ["-o", "ProxyCommand=\(proxyCmd)"]
+    }
+
+    private static func splitJumpSpec(_ spec: String) -> (target: String, port: Int?) {
+        // Format: [user@]host[:port] lub [user@][ipv6]:port
+        if let bracketEnd = spec.lastIndex(of: "]") {
+            let afterBracket = spec.index(after: bracketEnd)
+            if afterBracket < spec.endIndex, spec[afterBracket] == ":" {
+                let portStr = String(spec[spec.index(after: afterBracket)...])
+                if let port = Int(portStr) {
+                    return (String(spec[...bracketEnd]), port)
+                }
+            }
+            return (spec, nil)
+        }
+        if let colon = spec.lastIndex(of: ":"),
+           !spec[..<colon].contains(":"),
+           let port = Int(String(spec[spec.index(after: colon)...])) {
+            return (String(spec[..<colon]), port)
+        }
+        return (spec, nil)
     }
 
     public static func transportCacheKey(
@@ -119,23 +156,34 @@ public enum TerminalCommandBuilder {
         return "\(protocolLabel)|\(userHost):\(port)|\(hops)"
     }
 
+    public static func identityArguments(for identityFile: String?) -> [String] {
+        guard let raw = identityFile?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return []
+        }
+        return ["-i", raw]
+    }
+
     public static func sshCommand(
         hostname: String,
         port: Int,
         username: String,
         hasPassword: Bool,
+        identityFile: String? = nil,
         jumpSpecs: [String],
         knownHostsPath: String,
         transportMode: SSHTransportMode = .system
     ) -> TerminalCommandSpec {
         let target = username.isEmpty ? hostname : "\(username)@\(hostname)"
+        let hasIdentity = !(identityFile?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+        let pubkeyAuth = (hasIdentity || !hasPassword) ? "yes" : "no"
         let args =
             ["-p", "\(port)"]
             + ipQoSArguments(for: transportMode)
-            + jumpArguments(for: jumpSpecs)
+            + jumpArguments(for: jumpSpecs, knownHostsPath: knownHostsPath)
+            + identityArguments(for: identityFile)
             + [
                 "-o", "IdentitiesOnly=yes",
-                "-o", "PubkeyAuthentication=\(hasPassword ? "no" : "yes")",
+                "-o", "PubkeyAuthentication=\(pubkeyAuth)",
                 "-o", "UserKnownHostsFile=\(knownHostsPath)",
                 "-o", "StrictHostKeyChecking=accept-new",
                 "-o", "KexAlgorithms=+diffie-hellman-group14-sha1",
@@ -151,6 +199,7 @@ public enum TerminalCommandBuilder {
         hostname: String,
         port: Int,
         username: String,
+        identityFile: String? = nil,
         jumpSpecs: [String],
         knownHostsPath: String,
         transportMode: SSHTransportMode = .system
@@ -159,7 +208,8 @@ public enum TerminalCommandBuilder {
         let args =
             ["-P", "\(port)"]
             + ipQoSArguments(for: transportMode)
-            + jumpArguments(for: jumpSpecs)
+            + jumpArguments(for: jumpSpecs, knownHostsPath: knownHostsPath)
+            + identityArguments(for: identityFile)
             + [
                 "-o", "UserKnownHostsFile=\(knownHostsPath)",
                 "-o", "StrictHostKeyChecking=accept-new",
@@ -197,7 +247,7 @@ public enum TerminalCommandBuilder {
             "-p", "\(port)"
         ]
         + ipQoSArguments(for: transportMode)
-        + jumpArguments(for: jumpSpecs)
+        + jumpArguments(for: jumpSpecs, knownHostsPath: knownHostsPath)
         + [
             "-o", "UserKnownHostsFile=\(knownHostsPath)",
             "-o", "StrictHostKeyChecking=accept-new",

@@ -339,6 +339,8 @@ public final class MRNGNode: Identifiable, Hashable {
     /// untouched, and mRemoteNG ignores them — the cost being that saving the file from
     /// mRemoteNG on Windows drops the setting.
     public static let jumpConnectionAttribute = "NXTJumpConnectionId"
+    public static let sshKeyPathAttribute = "NXTSSHKeyPath"
+    public static let inheritSshKeyPathAttribute = "NXTInheritSSHKeyPath"
     public static let oobEnabledAttribute = "NXTOOBEnabled"
     public static let inheritOobAttribute = "NXTInheritOOB"
     public static let oobCredentialIdAttribute = "NXTOOBCredentialId"
@@ -387,6 +389,13 @@ public final class MRNGNode: Identifiable, Hashable {
     /// Deliberately not inheritable: a folder of servers rarely shares one bastion for
     /// all of them, and an inherited jump host that quietly applies to a machine already
     /// inside the network would route it the long way round for no reason.
+    public var sshKeyPath: String {
+        let raw = resolved(MRNGNode.sshKeyPathAttribute, inheritKey: MRNGNode.inheritSshKeyPathAttribute) ?? ""
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        return (trimmed as NSString).expandingTildeInPath
+    }
+
     public var jumpConnectionID: String { attributes[MRNGNode.jumpConnectionAttribute] ?? "" }
 
     /// The hops to pass to `ssh -J`, outermost first — the order ssh dials them in.

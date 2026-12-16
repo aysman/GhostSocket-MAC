@@ -8,6 +8,14 @@ DIST_DIR="${PROJECT_DIR}/dist"
 REPO_RELEASES="aysman/GhostSocket-MAC"
 APPCAST_URL="https://raw.githubusercontent.com/${REPO_RELEASES}/main/appcast.xml"
 
+DMG_STAGE=""
+PUBLIC_STAGE=""
+cleanup_temp() {
+  [[ -n "${DMG_STAGE:-}" && -d "${DMG_STAGE}" ]] && rm -rf "${DMG_STAGE}" || true
+  [[ -n "${PUBLIC_STAGE:-}" && -d "${PUBLIC_STAGE}" ]] && rm -rf "${PUBLIC_STAGE}" || true
+}
+trap cleanup_temp EXIT
+
 FORCE_DIRTY="${FORCE_DIRTY:-0}"
 NEW_VER_ARG=""
 NEW_BUILD_ARG=""
@@ -100,6 +108,9 @@ fi
 
 if [[ -n "$NEW_BUILD_ARG" ]]; then
   NEW_BUILD="$NEW_BUILD_ARG"
+elif [[ "$NEW_VER" != "$CURRENT_VER" ]]; then
+  BASE_BUILD=$(( CURRENT_BUILD > APPCAST_BUILD ? CURRENT_BUILD : APPCAST_BUILD ))
+  NEW_BUILD=$(( BASE_BUILD + 1 ))
 else
   NEW_BUILD="$CURRENT_BUILD"
 fi
@@ -398,7 +409,7 @@ for it in items:
         seen_builds.add(b_key)
         deduped.append(it)
 
-channel_head = xml_text.split("<item>")[0].rstrip()
+channel_head = (xml_text.split("<item>")[0] if "<item>" in xml_text else xml_text.split("</channel>")[0]).rstrip()
 updated_xml = channel_head + "\n" + new_item + "".join(deduped) + "\n    </channel>\n</rss>\n"
 
 body = {

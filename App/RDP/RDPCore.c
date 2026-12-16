@@ -85,7 +85,7 @@ void rdpcore_set_diagnostic_logging(int enabled, const char *dir) {
 
         char logPath[PATH_MAX];
         snprintf(logPath, sizeof(logPath), "%s/GhostSocket.log", dir);
-        int fd = open(logPath, O_CREAT | O_APPEND | O_WRONLY, 0600);
+        int fd = open(logPath, O_CREAT | O_APPEND | O_WRONLY | O_NOFOLLOW, 0600);
         if (fd >= 0) {
             fchmod(fd, 0600);
             close(fd);
@@ -534,6 +534,7 @@ typedef struct {
 static BOOL mrng_pointer_new(rdpContext *context, rdpPointer *pointer) {
     mrngPointer *p = (mrngPointer *)pointer;
     if (pointer->width == 0 || pointer->height == 0) return TRUE;
+    if (pointer->width > 1024 || pointer->height > 1024) return FALSE;
 
     const UINT32 stride = pointer->width * 4;
     p->length = stride * pointer->height;
@@ -797,7 +798,9 @@ static BOOL mrng_post_connect(freerdp *instance) {
     context->update->EndPaint = mrng_end_paint;
     context->update->DesktopResize = mrng_desktop_resize;
     RDPCore *core = coreFromContext(context);
-    if (!core->certSubject[0] && !core->certFingerprint[0]) {
+    const char *gwHost = freerdp_settings_get_string(context->settings, FreeRDP_GatewayHostname);
+    const BOOL gwEnabled = freerdp_settings_get_bool(context->settings, FreeRDP_GatewayEnabled);
+    if (!core->certSubject[0] && !core->certFingerprint[0] && (!gwEnabled || !gwHost || !gwHost[0])) {
         mrng_probe_tls_certificate(core);
     }
     if (core->cb.onConnected)
@@ -1043,7 +1046,14 @@ RDPCore *rdpcore_create(const char *host, int port, const char *user,
 
     rdpContext *context = freerdp_client_context_new(&ep);
     if (!context) {
+        if (core->pass) {
+            size_t plen = strlen(core->pass);
+            if (plen > 0) memset_s(core->pass, plen, 0, plen);
+        }
         free(core->host); free(core->user); free(core->domain); free(core->pass);
+        if (core->fileCtx) cliprdr_file_context_free(core->fileCtx);
+        if (core->clip) ClipboardDestroy(core->clip);
+        DeleteCriticalSection(&core->chanLock);
         free(core);
         return NULL;
     }
@@ -1058,7 +1068,15 @@ RDPCore *rdpcore_create(const char *host, int port, const char *user,
     }
     if (core->user && core->user[0])     freerdp_settings_set_string(s, FreeRDP_Username, core->user);
     if (core->domain && core->domain[0]) freerdp_settings_set_string(s, FreeRDP_Domain, core->domain);
-    if (core->pass && core->pass[0])     freerdp_settings_set_string(s, FreeRDP_Password, core->pass);
+    if (core->pass && core->pass[0]) {
+        freerdp_settings_set_string(s, FreeRDP_Password, core->pass);
+    }
+    if (core->pass) {
+        size_t plen = strlen(core->pass);
+        if (plen > 0) memset_s(core->pass, plen, 0, plen);
+        free(core->pass);
+        core->pass = NULL;
+    }
     freerdp_settings_set_uint32(s, FreeRDP_DesktopWidth, (UINT32)core->width);
     freerdp_settings_set_uint32(s, FreeRDP_DesktopHeight, (UINT32)core->height);
     freerdp_settings_set_uint32(s, FreeRDP_ColorDepth, 32);
@@ -1207,8 +1225,16 @@ void rdpcore_free(RDPCore *core) {
             CloseHandle(core->thread);
             core->thread = NULL;
         }
+        if (core->context->settings) {
+            freerdp_settings_set_string(core->context->settings, FreeRDP_Password, NULL);
+            freerdp_settings_set_string(core->context->settings, FreeRDP_GatewayPassword, NULL);
+        }
         freerdp_client_context_free(core->context);
         core->context = NULL;
+    }
+    if (core->pass) {
+        size_t plen = strlen(core->pass);
+        if (plen > 0) memset_s(core->pass, plen, 0, plen);
     }
     free(core->host); free(core->user); free(core->domain); free(core->pass);
     if (core->fileCtx) cliprdr_file_context_free(core->fileCtx);
@@ -1220,6 +1246,7 @@ void rdpcore_free(RDPCore *core) {
 void rdpcore_resize(RDPCore *core, int width, int height, int scalePercent) {
     if (!core) return;
     width -= width % 2; height -= height % 2;
+    if (width < 2 || height < 2) return;
     core->width = width; core->height = height;
     core->scalePercent = (scalePercent >= 100 && scalePercent <= 500) ? scalePercent : 100;
     EnterCriticalSection(&core->chanLock);

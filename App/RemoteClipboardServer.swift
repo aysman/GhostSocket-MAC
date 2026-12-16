@@ -269,6 +269,31 @@ final class RemoteClipboardServer {
         }
     }
 
+    /// Retire any clipboard generations owned by a disconnected RDP session immediately.
+    func sessionClosed(_ client: RDPClient) {
+        let ownedIDs = Set(clients.compactMap { (genID, entry) -> String? in
+            if entry.value === client || entry.value == nil {
+                return genID
+            }
+            return nil
+        })
+        guard !ownedIDs.isEmpty else { return }
+        for genID in ownedIDs {
+            clients[genID] = nil
+            if latest == genID { latest = nil }
+        }
+        var m = RemoteClipboard.Manifest.load()
+        let dropped = m.generations.filter { ownedIDs.contains($0.id) }
+        guard !dropped.isEmpty else { return }
+        m.retired = Array((m.retired + dropped.flatMap { g in [g.id] + g.nodes.map { g.identifier(for: $0.path) } })
+            .suffix(Self.retiredCap))
+        m.generations.removeAll { ownedIDs.contains($0.id) }
+        m.revision += 1
+        try? m.save()
+        RemoteClipboard.log("sessionClosed: retired \(dropped.count) generation(s), revision \(m.revision)")
+        NSFileProviderManager(for: domain)?.signalEnumerator(for: .workingSet) { _ in }
+    }
+
     // MARK: Answering the extension
 
     private func watch(_ dir: URL) {
@@ -285,13 +310,12 @@ final class RemoteClipboardServer {
     }
 
     private func scan() {
-        guard queue.operationCount < 2 else { return }
         guard let dir = RemoteClipboard.requestsDir,
               let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
         else { return }
         for url in files where url.pathExtension == "json" {
             let id = url.deletingPathExtension().lastPathComponent
-            guard !handling.contains(id), let data = try? Data(contentsOf: url),
+            guard UUID(uuidString: id) != nil, !handling.contains(id), let data = try? Data(contentsOf: url),
                   let request = try? JSONDecoder().decode(RemoteClipboard.Request.self, from: data) else { continue }
             handling.insert(id)
             let client = clients[request.generation]?.value
@@ -308,6 +332,7 @@ final class RemoteClipboardServer {
                 DispatchQueue.main.async {
                     panel?.finish(failure)
                     self?.handling.remove(id)
+                    self?.scan()
                 }
             }
         }
@@ -337,7 +362,11 @@ final class RemoteClipboardServer {
         do {
             let size = request.size > 0 ? request.size
                 : try client.sizeOfRemoteFile(at: request.index, lock: lock).int64Value
-            guard fm.createFile(atPath: partial.path, contents: nil) else { return fail(.io) }
+            guard fm.createFile(
+                atPath: partial.path,
+                contents: nil,
+                attributes: [.posixPermissions: NSNumber(value: Int16(0o600))]
+            ) else { return fail(.io) }
             let handle = try FileHandle(forWritingTo: partial)
             defer { try? handle.close() }
             var offset: Int64 = 0
