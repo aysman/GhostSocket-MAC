@@ -87,18 +87,6 @@ struct FlatRow: Identifiable {
 enum DropPos { case above, below, into }
 struct DropIndicator: Equatable { let id: String; let pos: DropPos }
 
-/// On-disk record of the open sessions for a given file, so they can be
-/// reopened on next launch. Stores only node IDs + panel — never passwords
-/// (those are re-derived from the confCons file on restore).
-private struct SavedSessionState: Codable {
-    struct Item: Codable { let nodeID: String; let sftp: Bool; let panel: String }
-    let file: String
-    let items: [Item]
-    let selectedNodeID: String?
-    let selectedSftp: Bool
-    let selectedPanel: String?
-}
-
 /// Everything about one open configuration file: the tree, the sessions on its tabs, and
 /// the passphrase they are stored under. There is one per window — the AppKit-side pieces
 /// that need a model without an @EnvironmentObject find it through WindowRegistry.
@@ -125,20 +113,15 @@ final class AppModel: ObservableObject {
     @Published var sessions: [Session] = [] {
         didSet { schedulePersistSessionState() }
     }
+    let sessionManager = SessionManager()
+
     @Published var selectedSessionID: UUID? {
         didSet {
-            // Whatever changed the tab — a click, a shortcut, a closed tab — the preview of
-            // another one has no business staying up.
             if tabPreview != nil { hideTabPreview() }
-            // Each panel remembers the tab it was left on, so coming back to it lands
-            // there and not on whichever tab happens to be first.
-            if let id = selectedSessionID, let s = sessions.first(where: { $0.id == id }) {
-                lastSelectedByPanel[s.panel] = id
-            }
+            sessionManager.recordSelectedSession(selectedSessionID, in: sessions)
             schedulePersistSessionState()
         }
     }
-    private var lastSelectedByPanel: [String: UUID] = [:]
     @Published var selectedPanel: String? {
         didSet { schedulePersistSessionState() }
     }
@@ -201,17 +184,12 @@ final class AppModel: ObservableObject {
             draggingSessionID = nil
             tabDropTargetID = nil
         }
-        guard let dragged = draggingSessionID, let target = tabDropTargetID, dragged != target,
-              let from = sessions.firstIndex(where: { $0.id == dragged }),
-              let targetIdx = sessions.firstIndex(where: { $0.id == target }),
-              sessions[from].panel == sessions[targetIdx].panel else { return }
-        let moved = sessions.remove(at: from)
-        guard var insert = sessions.firstIndex(where: { $0.id == target }) else {
-            sessions.insert(moved, at: min(from, sessions.count))
-            return
-        }
-        if !tabDropBefore { insert += 1 }
-        sessions.insert(moved, at: insert)
+        sessionManager.reorderTabs(
+            draggedID: draggingSessionID,
+            targetID: tabDropTargetID,
+            before: tabDropBefore,
+            sessions: &sessions
+        )
     }
     /// Deliberately NOT persisted: it is the visibility of a modal, not a preference.
     /// It used to be saved and restored, but selectedNodeID isn't, so quitting with the
@@ -330,10 +308,20 @@ final class AppModel: ObservableObject {
     init() {
         _ = VaultStore.shared
         MRNGNode.credentialResolver = { id in
-            guard let cred = VaultStore.shared.credentials.first(where: { $0.id == id }) else {
-                return nil
+            if Thread.isMainThread {
+                return MainActor.assumeIsolated {
+                    guard let cred = VaultStore.shared.credentials.first(where: { $0.id == id }) else {
+                        return nil
+                    }
+                    return (username: cred.username, domain: cred.domain, password: cred.password)
+                }
             }
-            return (username: cred.username, domain: cred.domain, password: cred.password)
+            return DispatchQueue.main.sync {
+                guard let cred = VaultStore.shared.credentials.first(where: { $0.id == id }) else {
+                    return nil
+                }
+                return (username: cred.username, domain: cred.domain, password: cred.password)
+            }
         }
         VaultStore.shared.$credentials
             .dropFirst()
@@ -620,32 +608,7 @@ final class AppModel: ObservableObject {
     /// Build an empty ConfCons (mRemoteNG 2.6, default passphrase) and write it to disk.
     /// Returns nil on success, or a message describing why it failed.
     static func writeEmptyDocument(to url: URL) -> String? {
-        let iterations = 1000
-        guard let protectedEnc = MRNGCrypto.encrypt(
-            plaintext: "ThisIsNotProtected",
-            password: MRNGCrypto.defaultPassword,
-            iterations: iterations) else {
-            return String(format: t("Error.SaveFailed"), t("Error.EncryptionFailed"))
-        }
-        let blank = ConfCons(
-            encryptionEngine: "AES",
-            blockCipherMode: "GCM",
-            kdfIterations: iterations,
-            fullFileEncryption: false,
-            protected: protectedEnc,
-            confVersion: "2.6",
-            roots: []
-        )
-        do {
-            guard let xml = ConfConsSerializer.serialize(blank) else {
-                return String(format: t("Error.SaveFailed"), t("Error.EncryptionFailed"))
-            }
-            try xml.write(to: url, atomically: true, encoding: String.Encoding.utf8)
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-            return nil
-        } catch {
-            return String(format: t("Error.SaveFailed"), error.localizedDescription)
-        }
+        DocumentStore.writeEmptyDocument(to: url)
     }
 
     /// Close the current document and return to the empty state.
@@ -736,47 +699,8 @@ final class AppModel: ObservableObject {
         return doc.allNodes().first { $0.id == id }
     }
 
-    /// Validates the container hierarchy using `GhostSocketFolderGraphValidator` to reject
-    /// duplicate folder IDs, missing parents, self-parents, or parent cycles.
     private func validateFolderGraph(roots: [MRNGNode]) throws {
-        var containers: [MRNGNode] = []
-        var visited = Set<ObjectIdentifier>()
-        var stack = roots.reversed().map { $0 }
-        while let current = stack.popLast() {
-            let oid = ObjectIdentifier(current)
-            guard visited.insert(oid).inserted else { continue }
-            if current.isContainer {
-                containers.append(current)
-            }
-            for child in current.children.reversed() {
-                stack.append(child)
-            }
-        }
-        guard !containers.isEmpty else { return }
-
-        var idMap: [String: UUID] = [:]
-        func uuid(for rawId: String) -> UUID {
-            if let existing = idMap[rawId] { return existing }
-            let mapped = UUID(uuidString: rawId) ?? UUID()
-            idMap[rawId] = mapped
-            return mapped
-        }
-
-        let folderNodes = containers.map { folder in
-            let folderUUID = uuid(for: folder.id)
-            let parentUUID: UUID?
-            if let parent = folder.parent, parent.isContainer {
-                parentUUID = uuid(for: parent.id)
-            } else {
-                parentUUID = nil
-            }
-            return GhostSocketFolderNode(
-                id: folderUUID,
-                parentId: parentUUID,
-                name: folder.name
-            )
-        }
-        try GhostSocketFolderGraphValidator.validate(folderNodes)
+        try DocumentStore.validateFolderGraph(roots: roots)
     }
 
     /// The jump hosts standing between this Mac and `node`, resolved to what ssh needs.
@@ -793,33 +717,20 @@ final class AppModel: ObservableObject {
     }
 
     func decryptedPassword(for node: MRNGNode) -> String {
-        let vaultID = node.credentialID.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !vaultID.isEmpty {
-            return node.resolvedVaultCredential?.password ?? ""
-        }
-        return decrypt(node.encryptedPassword)
+        DocumentStore.decryptedPassword(for: node, doc: doc, masterPassword: masterPassword)
     }
 
     func decryptedGatewayPassword(for node: MRNGNode) -> String {
-        let vaultID = node.credentialID.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !vaultID.isEmpty {
-            return node.resolvedVaultCredential?.password ?? ""
-        }
-        return decrypt(node.gatewayEncryptedPassword)
+        DocumentStore.decryptedGatewayPassword(for: node, doc: doc, masterPassword: masterPassword)
     }
 
     func decryptedOOBPassword(for node: MRNGNode) -> String {
-        let vaultID = node.oobCredentialID.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !vaultID.isEmpty {
-            return node.resolvedOOBVaultCredential?.password ?? ""
-        }
-        return decrypt(node.oobEncryptedPassword)
+        DocumentStore.decryptedOOBPassword(for: node, doc: doc, masterPassword: masterPassword)
     }
 
     /// A stored secret in plain text; empty when there is none or it doesn't decrypt.
     func decrypt(_ enc: String) -> String {
-        guard !enc.isEmpty, let doc else { return "" }
-        return MRNGCrypto.decrypt(base64: enc, password: masterPassword, iterations: doc.kdfIterations) ?? ""
+        DocumentStore.decrypt(enc, doc: doc, masterPassword: masterPassword)
     }
 
     private func rememberedMasterPassword(for url: URL) -> String? {
@@ -961,8 +872,7 @@ final class AppModel: ObservableObject {
     /// Nil when there is nothing to encrypt or the encryption failed — never an empty
     /// string, which a caller would happily write over a perfectly good password.
     func encrypt(_ plaintext: String) -> String? {
-        guard let doc, !plaintext.isEmpty else { return nil }
-        return MRNGCrypto.encrypt(plaintext: plaintext, password: masterPassword, iterations: doc.kdfIterations)
+        DocumentStore.encrypt(plaintext, doc: doc, masterPassword: masterPassword)
     }
 
     // MARK: - Editing / saving
@@ -1210,48 +1120,24 @@ final class AppModel: ObservableObject {
 
     func save() {
         guard let doc, let url = fileURL else { return }
-        guard let xml = ConfConsSerializer.serialize(doc, password: masterPassword) else {
-            loadError = String(format: t("Error.SaveFailed"), t("Error.EncryptionFailed"))
-            return
-        }
-        backUp(url)
-        do {
-            try xml.write(to: url, atomically: true, encoding: .utf8)
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        if let err = DocumentStore.save(
+            doc: doc,
+            to: url,
+            masterPassword: masterPassword,
+            backupKeepCount: prefs.backupKeepCount
+        ) {
+            loadError = err
+        } else {
             dirty = false
-        } catch {
-            loadError = String(format: t("Error.SaveFailed"), error.localizedDescription)
         }
-    }
-
-    /// Copy the file aside before overwriting it, then drop the oldest copies beyond the
-    /// configured count. Same shape as mRemoteNG (FileBackupCreator + FileBackupPruner):
-    /// one copy per save, newest N kept, count 0 turns the feature off.
-    ///
-    /// One deliberate difference: a count of 0 only stops NEW copies, it does not delete
-    /// the ones already there. mRemoteNG's pruner would remove all of them, and quietly
-    /// throwing away every backup because a setting was toggled is not a trade worth making.
-    private func backUp(_ url: URL) {
-        BackupManager.backUp(url, keepCount: prefs.backupKeepCount)
     }
 
     func kind(for node: MRNGNode) -> Session.Kind {
-        switch node.protocolType {
-        case "SSH1", "SSH2": return .ssh
-        case "Telnet": return .telnet
-        case "HTTP", "HTTPS": return .http
-        case "RDP": return .rdp
-        case "IntApp": return .externalApp
-        default: return .unsupported
-        }
+        sessionManager.kind(for: node)
     }
 
-    /// Tabs whose connection has stopped — closed by the server, failed to connect, or the
-    /// ssh process gone. Kept so opening the connection again revives its tab in place.
-    private var endedSessions = Set<UUID>()
-
     func sessionEnded(_ id: UUID) {
-        endedSessions.insert(id)
+        sessionManager.markEnded(id)
     }
 
     func nodeRequiresUnlockedVault(_ node: MRNGNode) -> Bool {
@@ -1279,7 +1165,7 @@ final class AppModel: ObservableObject {
         // opening a second one beside it. A live tab is left alone: opening again while one
         // is connected still means another session.
         let wanted = kind(for: node)
-        if let dead = sessions.first(where: { $0.node === node && $0.kind == wanted && endedSessions.contains($0.id) }) {
+        if let dead = sessions.first(where: { $0.node === node && $0.kind == wanted && sessionManager.isEnded($0.id) }) {
             reconnect(dead)
             return
         }
@@ -1309,13 +1195,11 @@ final class AppModel: ObservableObject {
 
     /// Distinct panels (in first-seen order) among the currently open sessions.
     func panels() -> [String] {
-        var seen = Set<String>(); var out: [String] = []
-        for s in sessions where !seen.contains(s.panel) { seen.insert(s.panel); out.append(s.panel) }
-        return out
+        sessionManager.panels(in: sessions)
     }
 
     func sessions(inPanel panel: String?) -> [Session] {
-        sessions.filter { $0.panel == panel }
+        sessionManager.sessions(inPanel: panel, from: sessions)
     }
 
     // MARK: - Full screen
@@ -1339,35 +1223,25 @@ final class AppModel: ObservableObject {
     /// The next or previous tab, in the order the tab bars show them, panels included —
     /// the way across when the bars are hidden.
     func selectAdjacentSession(_ delta: Int) {
-        let ordered = panels().flatMap { sessions(inPanel: $0) }
-        guard !ordered.isEmpty else { return }
-        let current = ordered.firstIndex { $0.id == selectedSessionID } ?? (delta > 0 ? -1 : 0)
-        let next = ordered[((current + delta) % ordered.count + ordered.count) % ordered.count]
+        guard let next = sessionManager.adjacentSession(delta: delta, currentID: selectedSessionID, in: sessions) else { return }
         selectedPanel = next.panel
         selectedSessionID = next.id
     }
 
     func selectPanel(_ panel: String) {
         selectedPanel = panel
-        let inPanel = sessions.filter { $0.panel == panel }
-        // The tab this panel was left on, if it is still open there; the first one otherwise.
-        if let remembered = lastSelectedByPanel[panel], inPanel.contains(where: { $0.id == remembered }) {
-            selectedSessionID = remembered
-        } else if let first = inPanel.first {
-            selectedSessionID = first.id
+        if let targetID = sessionManager.preferredSessionID(forPanel: panel, in: sessions) {
+            selectedSessionID = targetID
         }
     }
 
     func closeSession(_ id: UUID) {
-        endedSessions.remove(id)
-        sessions.removeAll { $0.id == id }
-        if selectedSessionID == id {
-            // Prefer a session in the current panel; otherwise the last session.
-            let inPanel = sessions.last { $0.panel == selectedPanel }
-            let next = inPanel ?? sessions.last
-            selectedSessionID = next?.id
-            selectedPanel = next?.panel
-        }
+        sessionManager.closeSession(
+            id,
+            sessions: &sessions,
+            selectedSessionID: &selectedSessionID,
+            selectedPanel: &selectedPanel
+        )
     }
 
     /// Reconnect: replace the session with a new one (fresh id) -> the view is
@@ -1392,7 +1266,7 @@ final class AppModel: ObservableObject {
                             oobUsername: session.temporary ? session.oobUsername : session.node.oobUsername,
                             oobPassword: session.temporary ? session.oobPassword : decryptedOOBPassword(for: session.node))
         fresh.nameInTitle = session.nameInTitle
-        endedSessions.remove(session.id)
+        sessionManager.clearEnded(session.id)
         sessions[idx] = fresh
         selectedSessionID = fresh.id
         selectedPanel = fresh.panel
@@ -1419,55 +1293,33 @@ final class AppModel: ObservableObject {
     /// Key under which one file's open connections are remembered. Keyed by path because
     /// several files can be open at once, one window each — a single shared key meant the
     /// last window to touch a tab overwrote every other window's list.
-    private static func sessionsKey(for path: String) -> String { "openSessions:" + path }
+    private static func sessionsKey(for path: String) -> String {
+        SessionManager.sessionsKey(for: path)
+    }
 
     /// Persist the currently open connections for the loaded file. Only node IDs
     /// + panel are written (never passwords); external-tool tabs are excluded.
     private func persistSessionState() {
-        guard restoreSessions, let file = fileURL?.path else {
-            if let file = fileURL?.path {
-                UserDefaults.standard.removeObject(forKey: AppModel.sessionsKey(for: file))
-            }
-            return
-        }
-        let restorable: Set<Session.Kind> = [.ssh, .telnet, .http, .rdp, .sftp]
-        let open = sessions.filter { restorable.contains($0.kind) && !$0.temporary }
-        let items = open.map {
-            SavedSessionState.Item(nodeID: $0.node.id, sftp: $0.kind == .sftp, panel: $0.panel)
-        }
-        let sel = sessions.first { $0.id == selectedSessionID }
-        let state = SavedSessionState(
-            file: file,
-            items: items,
-            selectedNodeID: sel.map { $0.node.id },
-            selectedSftp: sel?.kind == .sftp,
-            selectedPanel: selectedPanel
+        sessionManager.persist(
+            sessions: sessions,
+            selectedSessionID: selectedSessionID,
+            selectedPanel: selectedPanel,
+            filePath: fileURL?.path,
+            enabled: restoreSessions
         )
-        if let data = try? JSONEncoder().encode(state) {
-            UserDefaults.standard.set(data, forKey: AppModel.sessionsKey(for: file))
-        }
     }
 
     /// Reopen the connections saved from the previous launch, if the setting is
     /// on and the saved state belongs to the file that just loaded. Nodes that
     /// no longer exist in the file are skipped.
     private func restoreOpenSessions() {
-        guard restoreSessions, let file = fileURL?.path else { return }
-        var blob = UserDefaults.standard.data(forKey: AppModel.sessionsKey(for: file))
-        if blob == nil {
-            // Written by versions before the key was split per file; consume it once.
-            if let legacy = UserDefaults.standard.data(forKey: "openSessions"),
-               let state = try? JSONDecoder().decode(SavedSessionState.self, from: legacy),
-               state.file == file {
-                blob = legacy
-                UserDefaults.standard.removeObject(forKey: "openSessions")
-            }
-        }
-        guard let data = blob,
-              let state = try? JSONDecoder().decode(SavedSessionState.self, from: data),
-              state.file == file else { return }
+        guard restoreSessions,
+              let file = fileURL?.path,
+              needsMasterPassword == nil,
+              let state = sessionManager.loadSavedState(for: file) else { return }
         for item in state.items {
             guard let node = node(byID: item.nodeID), !node.isContainer else { continue }
+            if nodeRequiresUnlockedVault(node) { continue }
             if item.sftp { openSFTP(node) } else { connect(node) }
         }
         if let sn = state.selectedNodeID,

@@ -61,7 +61,12 @@ final class WhatsNewStore: ObservableObject {
 
     private func fetch() async {
         guard let url = URL(string: "https://api.github.com/repos/\(Self.repo)/releases?per_page=15") else {
-            state = .unavailable
+            if let local = Self.bundledCurrentNote {
+                state = .loaded([local])
+                loaded = true
+            } else {
+                state = .unavailable
+            }
             return
         }
         var request = URLRequest(url: url)
@@ -72,20 +77,69 @@ final class WhatsNewStore: ObservableObject {
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                state = .unavailable
+                if let local = Self.bundledCurrentNote {
+                    state = .loaded([local])
+                    loaded = true
+                } else {
+                    state = .unavailable
+                }
                 return
             }
-            let notes = Self.parse(data)
+            var notes = Self.parse(data)
+            if let local = Self.bundledCurrentNote {
+                if let idx = notes.firstIndex(where: { $0.isCurrent }) {
+                    let remoteBody = notes[idx].body.trimmingCharacters(in: .whitespacesAndNewlines)
+                    // Replace stub release bodies (e.g. "Release 2.1.11 (build 2111)") with bundled notes
+                    if remoteBody.count < 80 {
+                        notes[idx] = local
+                    }
+                } else {
+                    notes.insert(local, at: 0)
+                }
+            }
             state = notes.isEmpty ? .unavailable : .loaded(notes)
             loaded = true
         } catch {
-            state = .unavailable
+            if let local = Self.bundledCurrentNote {
+                state = .loaded([local])
+                loaded = true
+            } else {
+                state = .unavailable
+            }
         }
     }
 
     /// The release matching this build, if it has been published.
     static func current(in notes: [ReleaseNote]) -> ReleaseNote? {
         notes.first { $0.isCurrent }
+    }
+
+        /// Bundled release notes for the currently running build, used as a fallback when
+    /// GitHub Releases cannot be reached or the release has not been published yet.
+    static var bundledCurrentNote: ReleaseNote? {
+        guard runningVersion == "2.1.11" else { return nil }
+        return ReleaseNote(
+            id: "v2.1.11",
+            title: "GhostSocket v2.1.11 (build 2111)",
+            date: "2026-12-17",
+            body: """
+### Terminal & SSH
+- **Native SwiftTerm Search (`Cmd+F`):** Search matches are now highlighted directly inside the terminal grid (`highlightsAllSearchMatches`) and scroll 1:1 with the buffer, with match summary and next/previous navigation.
+- **Faster SSH Startup:** Removed the duplicate `ssh -vv` pre-flight probe in `SSHTransportResolver` and added automatic TTL cleanup plus an LRU cap (50 entries) for the transport cache in `UserDefaults`.
+- **Cleaner SwiftTerm Integration:** Replaced fragile `Mirror` reflection in `readTerminalTail()` and `resolveCaretView()` with public `SwiftTerm` APIs and safe subview lookup.
+
+### Architecture & Swift 6 Readiness
+- **Modularized Core Services:** Extracted `DocumentStore`, `SessionManager`, and `RDPCertificateStore` out of `AppModel.swift` and `RDPView.swift` while preserving full API compatibility.
+- **Thread-Safe Globals:** Replaced all `nonisolated(unsafe) static var` globals (`MRNGNode.credentialResolver`, `RoyalTSImporter.zipReader`, `GhostSocketSessionTerminationMessages.defaultTranslator`) with `NSLock`-protected `@Sendable` accessors.
+- **Shared Core Policies & Tests:** Moved `GhostSocketDirectTransferPolicy` and `GhostSocketFolderGraphValidator` into `MRNGCore` with expanded unit test coverage (14/14 passing).
+
+### Localization & Security
+- **Complete 6-Locale Coverage:** Localized `PasswordManagerView` and RDP certificate / folder-sharing security alerts across all supported languages (`en`, `pl`, `fr`, `pt-BR`, `ro`, `tr`).
+- **Repository Hygiene:** Removed legacy `_security_backups/*.bak` files and ignored them in `.gitignore`.
+""",
+            url: URL(string: "https://github.com/\(repo)/releases/tag/v2.1.11"),
+            isCurrent: true
+        )
     }
 
     private static func parse(_ data: Data) -> [ReleaseNote] {

@@ -32,8 +32,16 @@ Pre-built macOS releases (`.dmg` installer and `.zip` update archives) are publi
 
 | Release | Downloads |
 |---|---|
-| **[Latest Release (`v2.1.7`)](https://github.com/aysman/GhostSocket-MAC/releases/latest)** | [![Latest](https://img.shields.io/github/downloads/aysman/GhostSocket-MAC/latest/total?label=latest&color=44cc11)](https://github.com/aysman/GhostSocket-MAC/releases/latest) |
+| **[Latest Release (`v2.1.11`)](https://github.com/aysman/GhostSocket-MAC/releases/latest)** | [![Latest](https://img.shields.io/github/downloads/aysman/GhostSocket-MAC/latest/total?label=latest&color=44cc11)](https://github.com/aysman/GhostSocket-MAC/releases/latest) |
 | **[All Releases](https://github.com/aysman/GhostSocket-MAC/releases)** | [![Total](https://img.shields.io/github/downloads/aysman/GhostSocket-MAC/total?label=total&color=44cc11)](https://github.com/aysman/GhostSocket-MAC/releases) |
+
+## What's New in `v2.1.11`
+
+- **Native Terminal Search (`Cmd+F`):** Highlights render directly inside the `SwiftTerm` grid and scroll 1:1 with the buffer, with match count summary and next/previous navigation.
+- **Faster SSH Startup:** Eliminated the duplicate `ssh -vv` pre-flight probe and added automatic TTL cleanup plus an LRU cap (50 entries) for the transport cache.
+- **Cleaner, Thread-Safe Architecture:** Extracted `DocumentStore`, `SessionManager`, and `RDPCertificateStore`; replaced `nonisolated(unsafe)` globals with `NSLock`-protected `@Sendable` accessors; removed `Mirror` reflection on `SwiftTerm`.
+- **Complete 6-Locale Coverage:** Localized `PasswordManagerView` and RDP certificate/folder-sharing security alerts across `en`, `pl`, `fr`, `pt-BR`, `ro`, and `tr`.
+- **Shared Core Policies & Tests:** Moved transfer policy and folder graph validation into `MRNGCore` (14/14 unit tests passing).
 
 ## Features
 

@@ -30,8 +30,22 @@ public struct GhostSocketTerminationMessage: Sendable {
 }
 
 public enum GhostSocketSessionTerminationMessages {
-    /// Domyślny translator wstrzykiwany przez warstwę aplikacji (na macOS: `GhostSocketSessionTerminationMessages.defaultTranslator`).
-    public nonisolated(unsafe) static var defaultTranslator: (String) -> String = { $0 }
+    private static let translatorLock = NSLock()
+    private static var _defaultTranslator: @Sendable (String) -> String = { $0 }
+
+    /// Default translator injected by the application layer (thread-safe).
+    public static var defaultTranslator: @Sendable (String) -> String {
+        get {
+            translatorLock.lock()
+            defer { translatorLock.unlock() }
+            return _defaultTranslator
+        }
+        set {
+            translatorLock.lock()
+            _defaultTranslator = newValue
+            translatorLock.unlock()
+        }
+    }
 
     public static func forSsh(exitCode: Int32, output: String, translate: (String) -> String = GhostSocketSessionTerminationMessages.defaultTranslator) -> GhostSocketTerminationMessage {
         let finalLine = String(format: translate("Termination.SSH.ExitCodeDetail"), Int(exitCode))

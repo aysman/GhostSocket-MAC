@@ -261,7 +261,22 @@ public enum RoyalTSImporter {
         }
     }
 
-    public nonisolated(unsafe) static var zipReader: any ZipEntryReader = PlatformZipEntryReader()
+    private static let zipReaderLock = NSLock()
+    private static var _zipReader: any ZipEntryReader = PlatformZipEntryReader()
+
+    /// Pluggable ZIP entry reader for Royal TS archives (thread-safe).
+    public static var zipReader: any ZipEntryReader {
+        get {
+            zipReaderLock.lock()
+            defer { zipReaderLock.unlock() }
+            return _zipReader
+        }
+        set {
+            zipReaderLock.lock()
+            _zipReader = newValue
+            zipReaderLock.unlock()
+        }
+    }
 
     private static func unzipInner(_ url: URL) throws -> Data {
         try zipReader.readEntry(named: innerName, fromArchiveAt: url)

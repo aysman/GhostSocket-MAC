@@ -507,3 +507,26 @@ Trusting it remembers this exact certificate for this host. You will be asked ag
 "Settings.Security.KnownHosts" = "SSH Known Hosts";
 "Settings.Security.KnownHostsEmpty" = "No entries in GhostSocket known_hosts.";
 "Settings.Security.KnownHostsClearAll" = "Clear All SSH Known Hosts";
+
+/* Password Vault & RDP Security Alerts */
+"Vault.Title" = "Password Manager (Credential Vault)";
+"Vault.Subtitle" = "Central credential store in the macOS Keychain — updating a password updates all linked sessions.";
+"Vault.Locked.Title" = "Password Vault Is Locked";
+"Vault.Locked.Body" = "Enter the vault master password to view and edit saved credentials.";
+"Vault.UsageCount" = "• used in %d sessions";
+"Vault.SetMaster.Title" = "Set Vault Master Password";
+"Vault.SetMaster.Body" = "All credentials in the Keychain will be additionally encrypted with an AES-256-GCM key derived from this password.";
+"Vault.DisableMaster.Title" = "Disable Vault Master Password";
+"Vault.DisableMaster.Body" = "Enter the current vault master password to remove the extra encryption layer.";
+"Vault.Unlock.Title" = "Unlock Password Vault";
+"Vault.Unlock.Body" = "The connection \"%@\" uses credentials stored in the password vault.";
+"RDP.CertChanged.Title" = "RDP Server Certificate Changed (%@:%d)";
+"RDP.CertChanged.Abort" = "Abort Connection";
+"RDP.CertChanged.TrustNew" = "Trust New Certificate";
+"RDP.CertUntrusted.Title" = "Untrusted RDP Server Certificate (%@:%d)";
+"RDP.CertUntrusted.Trust" = "Trust & Connect";
+"RDP.CertUntrusted.Cancel" = "Cancel";
+"RDP.Share.Title" = "Allow Folder Sharing with Remote RDP Server?";
+"RDP.Share.Body" = "This connection configuration requests read/write access from '%@' to your local Mac folder:\n\n%@\n\nOnly allow this if you trust both the configuration file and the remote server.";
+"RDP.Share.Allow" = "Allow Read/Write Access";
+"RDP.Share.Block" = "Block Folder Sharing";

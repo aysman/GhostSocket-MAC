@@ -507,3 +507,26 @@ Confiar nele memoriza este certificado exato para este host. Você será pergunt
 "Settings.Security.KnownHosts" = "SSH Known Hosts";
 "Settings.Security.KnownHostsEmpty" = "No entries in GhostSocket known_hosts.";
 "Settings.Security.KnownHostsClearAll" = "Clear All SSH Known Hosts";
+
+/* Password Vault & RDP Security Alerts */
+"Vault.Title" = "Gerenciador de Senhas (Credential Vault)";
+"Vault.Subtitle" = "Armazenamento central de credenciais no Chaves do macOS — alterar uma senha atualiza todas as sessões vinculadas.";
+"Vault.Locked.Title" = "O cofre de senhas está bloqueado";
+"Vault.Locked.Body" = "Digite a senha mestra do cofre para visualizar e editar as credenciais salvas.";
+"Vault.UsageCount" = "• usado em %d sessões";
+"Vault.SetMaster.Title" = "Definir senha mestra do cofre";
+"Vault.SetMaster.Body" = "Todas as credenciais no Chaves serão criptografadas adicionalmente com uma chave AES-256-GCM derivada desta senha.";
+"Vault.DisableMaster.Title" = "Desativar senha mestra do cofre";
+"Vault.DisableMaster.Body" = "Digite a senha mestra atual do cofre para remover a camada extra de criptografia.";
+"Vault.Unlock.Title" = "Desbloquear cofre de senhas";
+"Vault.Unlock.Body" = "A conexão \"%@\" usa credenciais salvas no cofre de senhas.";
+"RDP.CertChanged.Title" = "Certificado do servidor RDP alterado (%@:%d)";
+"RDP.CertChanged.Abort" = "Abortar conexão";
+"RDP.CertChanged.TrustNew" = "Confiar no novo certificado";
+"RDP.CertUntrusted.Title" = "Certificado do servidor RDP não confiável (%@:%d)";
+"RDP.CertUntrusted.Trust" = "Confiar e conectar";
+"RDP.CertUntrusted.Cancel" = "Cancelar";
+"RDP.Share.Title" = "Permitir compartilhamento de pasta com o servidor RDP?";
+"RDP.Share.Body" = "Esta configuração solicita acesso de leitura/gravação de '%@' à sua pasta local do Mac:\n\n%@\n\nPermita apenas se você confiar no arquivo e no servidor remoto.";
+"RDP.Share.Allow" = "Permitir leitura/gravação";
+"RDP.Share.Block" = "Bloquear compartilhamento";

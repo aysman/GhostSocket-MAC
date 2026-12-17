@@ -286,4 +286,163 @@ final class MRNGCoreTests: XCTestCase {
         XCTAssertEqual(exportedNode.attributes[MRNGNode.credentialIdAttribute], "")
         XCTAssertEqual(exportedNode.attributes[MRNGNode.oobCredentialIdAttribute], "")
     }
+
+    func testRDPFileParsingEncodingsURIAndMapping() {
+        let rdpText = """
+        full address:s:[::1]:3390
+        username:s:CORP\\jdoe
+        gatewayhostname:s:gw.example.com
+        gatewayusagemethod:i:1
+        gatewaycredentialssource:i:0
+        redirectprinters:i:1
+        audiomode:i:0
+        session bpp:i:32
+        authentication level:i:1
+        enablecredsspsupport:i:0
+        screen mode id:i:2
+        password 51:b:01000000
+        """
+        let settings = RDPFile.parse(text: rdpText)
+        XCTAssertTrue(RDPFile.hadPassword(settings))
+        let addr = RDPFile.address(settings)
+        XCTAssertEqual(addr?.host, "::1")
+        XCTAssertEqual(addr?.port, 3390)
+
+        let node = RDPFile.makeConnection(name: "IPv6Host", settings: settings)
+        XCTAssertEqual(node?.hostname, "::1")
+        XCTAssertEqual(node?.attributes["Port"], "3390")
+        XCTAssertEqual(node?.attributes["Domain"], "CORP")
+        XCTAssertEqual(node?.attributes["Username"], "jdoe")
+        XCTAssertEqual(node?.attributes["RDGatewayHostname"], "gw.example.com")
+        XCTAssertEqual(node?.attributes["RDGatewayUsageMethod"], "Always")
+        XCTAssertEqual(node?.attributes["RedirectPrinters"], "true")
+        XCTAssertEqual(node?.attributes["RedirectSound"], "BringToThisComputer")
+        XCTAssertEqual(node?.attributes["Colors"], "Colors32Bit")
+        XCTAssertEqual(node?.attributes["RDPAuthenticationLevel"], "AuthRequired")
+        XCTAssertEqual(node?.attributes["UseCredSsp"], "false")
+        XCTAssertEqual(node?.attributes["Resolution"], "Fullscreen")
+
+        // UTF-16LE with BOM
+        var utf16Data = Data([0xFF, 0xFE])
+        utf16Data.append(rdpText.data(using: .utf16LittleEndian)!)
+        let parsedUTF16 = RDPFile.parse(data: utf16Data)
+        XCTAssertEqual(parsedUTF16["full address"], "[::1]:3390")
+
+        // rdp:// URI scheme
+        let uriSettings = RDPFile.parse(uri: "rdp://full%20address=s:rdp.example.com:3391&username=s:admin")
+        XCTAssertEqual(RDPFile.address(uriSettings ?? [:])?.host, "rdp.example.com")
+        XCTAssertEqual(RDPFile.address(uriSettings ?? [:])?.port, 3391)
+        XCTAssertNil(RDPFile.parse(uri: "https://example.com"))
+    }
+
+    func testDirectTransferPolicyValidatesSelectionLimitsAndSpecialFiles() throws {
+        let policy = GhostSocketDirectTransferPolicy()
+
+        // Empty selection
+        let emptyResult = policy.validate(paths: [])
+        XCTAssertFalse(emptyResult.isAllowed)
+        XCTAssertTrue(emptyResult.violations.contains { $0.kind == .emptySelection })
+
+        let fm = FileManager.default
+        let tempDir = fm.temporaryDirectory.appendingPathComponent("gs-policy-test-\(UUID().uuidString)")
+        try fm.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: tempDir) }
+
+        // Missing file
+        let missingPath = tempDir.appendingPathComponent("missing.txt").path
+        let missingResult = policy.validate(paths: [missingPath])
+        XCTAssertFalse(missingResult.isAllowed)
+        XCTAssertTrue(missingResult.violations.contains { $0.kind == .fileMissing })
+
+        // Directory rejected
+        let dirResult = policy.validate(paths: [tempDir.path])
+        XCTAssertFalse(dirResult.isAllowed)
+        XCTAssertTrue(dirResult.violations.contains { $0.kind == .notARegularFile })
+
+        // Valid regular file
+        let fileURL = tempDir.appendingPathComponent("sample.txt")
+        try Data("hello world".utf8).write(to: fileURL)
+        let validResult = policy.validate(paths: [fileURL.path])
+        XCTAssertTrue(validResult.isAllowed)
+        XCTAssertEqual(validResult.fileCount, 1)
+        XCTAssertEqual(validResult.totalBytes, 11)
+
+        // Symlink rejected
+        let linkURL = tempDir.appendingPathComponent("link.txt")
+        try fm.createSymbolicLink(at: linkURL, withDestinationURL: fileURL)
+        let linkResult = policy.validate(paths: [linkURL.path])
+        XCTAssertFalse(linkResult.isAllowed)
+        XCTAssertTrue(linkResult.violations.contains { $0.kind == .symbolicLinkNotAllowed })
+
+        // Too many files
+        var manyPaths: [String] = []
+        for i in 0..<(GhostSocketTransferLimits.maximumFileCount + 1) {
+            let u = tempDir.appendingPathComponent("f\(i).txt")
+            try Data("x".utf8).write(to: u)
+            manyPaths.append(u.path)
+        }
+        let tooManyResult = policy.validate(paths: manyPaths)
+        XCTAssertFalse(tooManyResult.isAllowed)
+        XCTAssertTrue(tooManyResult.violations.contains { $0.kind == .tooManyFiles })
+
+        // Byte formatting
+        XCTAssertEqual(GhostSocketDirectTransferPolicy.formatBytes(1024 * 1024), "1.00 MiB")
+        XCTAssertEqual(GhostSocketDirectTransferPolicy.formatBytes(2 * 1024 * 1024 * 1024), "2.00 GiB")
+    }
+
+    func testFolderGraphValidatorDetectsErrorsAndAcceptsValidTree() {
+        let rootId = UUID()
+        let childId = UUID()
+        let leafId = UUID()
+
+        let validTree = [
+            GhostSocketFolderNode(id: rootId, parentId: nil, name: "Root"),
+            GhostSocketFolderNode(id: childId, parentId: rootId, name: "Child"),
+            GhostSocketFolderNode(id: leafId, parentId: childId, name: "Leaf")
+        ]
+        XCTAssertNoThrow(try GhostSocketFolderGraphValidator.validate(validTree))
+
+        // Duplicate ID
+        let duplicate = [
+            GhostSocketFolderNode(id: rootId, parentId: nil, name: "A"),
+            GhostSocketFolderNode(id: rootId, parentId: nil, name: "B")
+        ]
+        XCTAssertThrowsError(try GhostSocketFolderGraphValidator.validate(duplicate)) { err in
+            XCTAssertEqual(err as? GhostSocketFolderGraphError, .duplicateId(rootId))
+        }
+
+        // Self-parent
+        let selfParent = [
+            GhostSocketFolderNode(id: rootId, parentId: rootId, name: "Self")
+        ]
+        XCTAssertThrowsError(try GhostSocketFolderGraphValidator.validate(selfParent)) { err in
+            if case .selfParent = err as? GhostSocketFolderGraphError { } else {
+                XCTFail("Expected selfParent error, got \(err)")
+            }
+        }
+
+        // Missing parent
+        let orphanId = UUID()
+        let missingParent = [
+            GhostSocketFolderNode(id: childId, parentId: orphanId, name: "Orphan")
+        ]
+        XCTAssertThrowsError(try GhostSocketFolderGraphValidator.validate(missingParent)) { err in
+            if case .missingParent(_, let parentId) = err as? GhostSocketFolderGraphError {
+                XCTAssertEqual(parentId, orphanId)
+            } else {
+                XCTFail("Expected missingParent error, got \(err)")
+            }
+        }
+
+        // Cycle A -> B -> A
+        let cycle = [
+            GhostSocketFolderNode(id: rootId, parentId: childId, name: "A"),
+            GhostSocketFolderNode(id: childId, parentId: rootId, name: "B")
+        ]
+        XCTAssertThrowsError(try GhostSocketFolderGraphValidator.validate(cycle)) { err in
+            if case .cycleDetected = err as? GhostSocketFolderGraphError { } else {
+                XCTFail("Expected cycleDetected error, got \(err)")
+            }
+        }
+    }
 }

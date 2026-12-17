@@ -507,3 +507,26 @@ Buna güvenmek, bu sunucu için tam olarak bu sertifikayı hatırlar. Değişirs
 "Settings.Security.KnownHosts" = "SSH Known Hosts";
 "Settings.Security.KnownHostsEmpty" = "No entries in GhostSocket known_hosts.";
 "Settings.Security.KnownHostsClearAll" = "Clear All SSH Known Hosts";
+
+/* Password Vault & RDP Security Alerts */
+"Vault.Title" = "Parola Yöneticisi (Credential Vault)";
+"Vault.Subtitle" = "macOS Anahtar Zinciri'nde merkezi kimlik bilgisi deposu — bir parolayı güncellemek tüm bağlı oturumları günceller.";
+"Vault.Locked.Title" = "Parola Kasası Kilitli";
+"Vault.Locked.Body" = "Kayıtlı kimlik bilgilerini görüntülemek ve düzenlemek için kasa ana parolasını girin.";
+"Vault.UsageCount" = "• %d oturumda kullanılıyor";
+"Vault.SetMaster.Title" = "Kasa Ana Parolasını Ayarla";
+"Vault.SetMaster.Body" = "Anahtar Zinciri'ndeki tüm kimlik bilgileri bu paroladan türetilen AES-256-GCM anahtarıyla ayrıca şifrelenir.";
+"Vault.DisableMaster.Title" = "Kasa Ana Parolasını Devre Dışı Bırak";
+"Vault.DisableMaster.Body" = "Ek şifreleme katmanını kaldırmak için mevcut kasa ana parolasını girin.";
+"Vault.Unlock.Title" = "Parola Kasasının Kilidini Aç";
+"Vault.Unlock.Body" = "\"%@\" bağlantısı parola kasasında saklanan kimlik bilgilerini kullanıyor.";
+"RDP.CertChanged.Title" = "RDP Sunucu Sertifikası Değişti (%@:%d)";
+"RDP.CertChanged.Abort" = "Bağlantıyı İptal Et";
+"RDP.CertChanged.TrustNew" = "Yeni Sertifikaya Güven";
+"RDP.CertUntrusted.Title" = "Güvenilmeyen RDP Sunucu Sertifikası (%@:%d)";
+"RDP.CertUntrusted.Trust" = "Güven ve Bağlan";
+"RDP.CertUntrusted.Cancel" = "İptal";
+"RDP.Share.Title" = "Uzak RDP Sunucusuyla Klasör Paylaşımına İzin Verilsin mi?";
+"RDP.Share.Body" = "Bu bağlantı yapılandırması '%@' konumundan yerel Mac klasörünüze okuma/yazma erişimi istiyor:\n\n%@\n\nYalnızca hem yapılandırma dosyasına hem de uzak sunucuya güveniyorsanız izin verin.";
+"RDP.Share.Allow" = "Okuma/Yazma İzni Ver";
+"RDP.Share.Block" = "Paylaşımı Engelle";

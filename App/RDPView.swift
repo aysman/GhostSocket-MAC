@@ -35,110 +35,6 @@ enum LegacyGraphicsHosts {
     }
 }
 
-/// TOFU (Trust On First Use) certificate fingerprint store for RDP endpoints (host:port) backed by macOS Keychain.
-enum TrustedRDPCertificates {
-    private static let legacyKey = "trustedRDPCertificates"
-    private static let service = "pl.aysman.GhostSocket.rdp-certs"
-    private static let account = "trusted-rdp-fingerprints-v1"
-
-    private static func storageKey(host: String, port: Int) -> String {
-        "\(host.lowercased()):\(port)"
-    }
-
-    private static func loadAll() -> [String: String] {
-        // Jednorazowa migracja z UserDefaults do Keychain
-        if let legacy = UserDefaults.standard.dictionary(forKey: legacyKey) as? [String: String], !legacy.isEmpty {
-            saveAll(legacy)
-            UserDefaults.standard.removeObject(forKey: legacyKey)
-            return legacy
-        }
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne
-        ]
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data,
-              let dict = try? JSONDecoder().decode([String: String].self, from: data) else {
-            return [:]
-        }
-        return dict
-    }
-
-    private static func saveAll(_ dict: [String: String]) {
-        guard let data = try? JSONEncoder().encode(dict) else { return }
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account
-        ]
-        let attrs: [String: Any] = [
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        ]
-        if SecItemUpdate(query as CFDictionary, attrs as CFDictionary) == errSecItemNotFound {
-            var add = query
-            add[kSecValueData as String] = data
-            add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-            SecItemAdd(add as CFDictionary, nil)
-        }
-    }
-
-    static func fingerprint(forHost host: String, port: Int) -> String? {
-        guard !host.isEmpty else { return nil }
-        return loadAll()[storageKey(host: host, port: port)]
-    }
-
-    static func allEntries() -> [(endpoint: String, fingerprint: String)] {
-        loadAll()
-            .map { (endpoint: $0.key, fingerprint: $0.value) }
-            .sorted { $0.endpoint < $1.endpoint }
-    }
-
-    static func remove(endpoint: String) {
-        var dict = loadAll()
-        dict.removeValue(forKey: endpoint)
-        saveAll(dict)
-    }
-
-    static func removeAll() {
-        saveAll([:])
-    }
-
-    static func save(fingerprint: String, forHost host: String, port: Int) {
-        guard !host.isEmpty else { return }
-        var dict = loadAll()
-        let key = storageKey(host: host, port: port)
-        if fingerprint.isEmpty {
-            dict.removeValue(forKey: key)
-        } else {
-            dict[key] = fingerprint
-        }
-        saveAll(dict)
-    }
-}
-
-
-/// Cross-platform `CertificateTrustStore` adapter backed by `TrustedRDPCertificates`.
-final class MacOSRDPCertificateTrustStore: CertificateTrustStore {
-    static let shared = MacOSRDPCertificateTrustStore()
-
-    func trustedFingerprint(forHost host: String, port: Int) -> String? {
-        TrustedRDPCertificates.fingerprint(forHost: host, port: port)
-    }
-
-    func trustFingerprint(_ fingerprint: String, forHost host: String, port: Int) {
-        TrustedRDPCertificates.save(fingerprint: fingerprint, forHost: host, port: port)
-    }
-
-    func removeTrustedFingerprint(forHost host: String, port: Int) {
-        TrustedRDPCertificates.save(fingerprint: "", forHost: host, port: port)
-    }
-}
-
 final class RDPNSView: NSView, RDPClientDelegate, SessionPreviewing {
     private var client: RDPClient?
     private let sessionBridge = GhostSocketSessionBridge()
@@ -666,15 +562,15 @@ final class RDPNSView: NSView, RDPClientDelegate, SessionPreviewing {
         let alert = NSAlert()
         if mismatch {
             alert.alertStyle = .critical
-            alert.messageText = "RDP Server Certificate Changed (\(targetHost):\(targetPort))"
+            alert.messageText = String(format: t("RDP.CertChanged.Title"), targetHost, targetPort)
             let previous = savedFingerprint ?? (oldFingerprint.isEmpty ? "(unknown)" : oldFingerprint)
             alert.informativeText = "WARNING: The remote certificate fingerprint has changed. This could indicate a Man-in-the-Middle attack or a regenerated server certificate.\n\n"
                 + "Subject: \(subject.isEmpty ? commonName : subject)\n"
                 + "Issuer: \(issuer)\n\n"
                 + "Previous SHA-256:\n\(previous)\n\n"
                 + "New SHA-256:\n\(fingerprint)"
-            alert.addButton(withTitle: "Abort Connection")
-            alert.addButton(withTitle: "Trust New Certificate")
+            alert.addButton(withTitle: t("RDP.CertChanged.Abort"))
+            alert.addButton(withTitle: t("RDP.CertChanged.TrustNew"))
             let handleResponse: (NSApplication.ModalResponse) -> Void = { resp in
                 let accepted = (resp == .alertSecondButtonReturn)
                 if accepted {
@@ -689,13 +585,13 @@ final class RDPNSView: NSView, RDPClientDelegate, SessionPreviewing {
             }
         } else {
             alert.alertStyle = .warning
-            alert.messageText = "Untrusted RDP Server Certificate (\(targetHost):\(targetPort))"
+            alert.messageText = String(format: t("RDP.CertUntrusted.Title"), targetHost, targetPort)
             alert.informativeText = "The server presented a certificate that is not trusted by the system root store.\n\n"
                 + "Subject: \(subject.isEmpty ? commonName : subject)\n"
                 + "Issuer: \(issuer)\n\n"
                 + "SHA-256 Fingerprint:\n\(fingerprint)"
-            alert.addButton(withTitle: "Trust & Connect")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: t("RDP.CertUntrusted.Trust"))
+            alert.addButton(withTitle: t("RDP.CertUntrusted.Cancel"))
             let handleResponse: (NSApplication.ModalResponse) -> Void = { resp in
                 let accepted = (resp == .alertFirstButtonReturn)
                 if accepted {
@@ -766,10 +662,10 @@ final class RDPNSView: NSView, RDPClientDelegate, SessionPreviewing {
         }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Allow Folder Sharing with Remote RDP Server?"
-        alert.informativeText = "This connection configuration requests read/write access from '\(host)' to your local Mac folder:\n\n\(path)\n\nOnly allow this if you trust both the configuration file and the remote server."
-        alert.addButton(withTitle: "Allow Read/Write Access")
-        alert.addButton(withTitle: "Block Folder Sharing")
+        alert.messageText = t("RDP.Share.Title")
+        alert.informativeText = String(format: t("RDP.Share.Body"), host, path)
+        alert.addButton(withTitle: t("RDP.Share.Allow"))
+        alert.addButton(withTitle: t("RDP.Share.Block"))
         let allowed = (alert.runModal() == .alertFirstButtonReturn)
         if allowed {
             var updated = approved

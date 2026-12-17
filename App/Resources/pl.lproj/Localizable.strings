@@ -507,3 +507,26 @@ Zaufanie zapamietuje dokladnie ten certyfikat dla tego hosta. Zapytamy ponownie,
 "Settings.Security.KnownHosts" = "Znane hosty SSH (known_hosts)";
 "Settings.Security.KnownHostsEmpty" = "Brak wpisów w pliku known_hosts aplikacji GhostSocket.";
 "Settings.Security.KnownHostsClearAll" = "Wyczyść wszystkie znane hosty SSH";
+
+/* Password Vault & RDP Security Alerts */
+"Vault.Title" = "Menedżer haseł (Credential Vault)";
+"Vault.Subtitle" = "Centralny magazyn poświadczeń w pęku kluczy macOS — zmiana hasła aktualizuje wszystkie powiązane sesje.";
+"Vault.Locked.Title" = "Magazyn haseł jest zablokowany";
+"Vault.Locked.Body" = "Podaj hasło główne magazynu, aby wyświetlić i edytować zapisane poświadczenia.";
+"Vault.UsageCount" = "• używane w %d sesjach";
+"Vault.SetMaster.Title" = "Ustaw Master Password magazynu";
+"Vault.SetMaster.Body" = "Wszystkie poświadczenia w Keychain zostaną dodatkowo zaszyfrowane kluczem AES-256-GCM wyprowadzonym z tego hasła.";
+"Vault.DisableMaster.Title" = "Wyłącz Master Password magazynu";
+"Vault.DisableMaster.Body" = "Podaj obecne hasło główne sejfu, aby zdjąć dodatkową warstwę szyfrowania.";
+"Vault.Unlock.Title" = "Odblokuj magazyn haseł";
+"Vault.Unlock.Body" = "Połączenie „%@” korzysta z poświadczeń zapisanych w magazynie haseł.";
+"RDP.CertChanged.Title" = "Zmieniono certyfikat serwera RDP (%@:%d)";
+"RDP.CertChanged.Abort" = "Przerwij połączenie";
+"RDP.CertChanged.TrustNew" = "Zaufaj nowemu certyfikatowi";
+"RDP.CertUntrusted.Title" = "Niezaufany certyfikat serwera RDP (%@:%d)";
+"RDP.CertUntrusted.Trust" = "Zaufaj i połącz";
+"RDP.CertUntrusted.Cancel" = "Anuluj";
+"RDP.Share.Title" = "Zezwolić na udostępnianie folderu serwerowi RDP?";
+"RDP.Share.Body" = "Ta konfiguracja połączenia żąda dostępu do odczytu i zapisu z '%@' do lokalnego folderu na Macu:\n\n%@\n\nZezwól tylko wtedy, gdy ufasz zarówno plikowi konfiguracji, jak i zdalnemu serwerowi.";
+"RDP.Share.Allow" = "Zezwól na odczyt/zapis";
+"RDP.Share.Block" = "Zablokuj udostępnianie";

@@ -1,3 +1,4 @@
+import MRNGCore
 import Foundation
 
 /// Warstwa integracyjna GhostSocket rozszerzająca bazę o koordynację schowka, walidację transferów i zdarzenia sesji.

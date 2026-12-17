@@ -507,3 +507,26 @@ Lui faire confiance mémorise exactement ce certificat pour cet hôte. La questi
 "Settings.Security.KnownHosts" = "SSH Known Hosts";
 "Settings.Security.KnownHostsEmpty" = "No entries in GhostSocket known_hosts.";
 "Settings.Security.KnownHostsClearAll" = "Clear All SSH Known Hosts";
+
+/* Password Vault & RDP Security Alerts */
+"Vault.Title" = "Gestionnaire de mots de passe (Credential Vault)";
+"Vault.Subtitle" = "Stockage centralisé des identifiants dans le trousseau macOS — modifier un mot de passe met à jour toutes les sessions liées.";
+"Vault.Locked.Title" = "Le coffre-fort est verrouillé";
+"Vault.Locked.Body" = "Saisissez le mot de passe principal du coffre-fort pour afficher et modifier les identifiants enregistrés.";
+"Vault.UsageCount" = "• utilisé dans %d sessions";
+"Vault.SetMaster.Title" = "Définir le mot de passe principal du coffre-fort";
+"Vault.SetMaster.Body" = "Tous les identifiants du trousseau seront chiffrés en plus avec une clé AES-256-GCM dérivée de ce mot de passe.";
+"Vault.DisableMaster.Title" = "Désactiver le mot de passe principal du coffre-fort";
+"Vault.DisableMaster.Body" = "Saisissez le mot de passe principal actuel pour retirer la couche de chiffrement supplémentaire.";
+"Vault.Unlock.Title" = "Déverrouiller le coffre-fort";
+"Vault.Unlock.Body" = "La connexion \"%@\" utilise des identifiants enregistrés dans le coffre-fort.";
+"RDP.CertChanged.Title" = "Certificat du serveur RDP modifié (%@:%d)";
+"RDP.CertChanged.Abort" = "Interrompre la connexion";
+"RDP.CertChanged.TrustNew" = "Faire confiance au nouveau certificat";
+"RDP.CertUntrusted.Title" = "Certificat du serveur RDP non fiable (%@:%d)";
+"RDP.CertUntrusted.Trust" = "Faire confiance et connecter";
+"RDP.CertUntrusted.Cancel" = "Annuler";
+"RDP.Share.Title" = "Autoriser le partage de dossier avec le serveur RDP distant ?";
+"RDP.Share.Body" = "Cette configuration demande un accès en lecture/écriture depuis '%@' vers votre dossier Mac local :\n\n%@\n\nN'autorisez ceci que si vous faites confiance au fichier et au serveur distant.";
+"RDP.Share.Allow" = "Autoriser lecture/écriture";
+"RDP.Share.Block" = "Bloquer le partage";

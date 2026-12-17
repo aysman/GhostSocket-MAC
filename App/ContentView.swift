@@ -932,10 +932,50 @@ struct SessionView: View {
     let session: Session
     var isActive: Bool = false
     var fontSize: Double = 13
+
+    @State private var isLogging = false
+    @State private var includeTimestamps = true
+    @State private var maskSecrets = false
+    @State private var activeLogURL: URL?
+    @State private var logErrorMessage: String?
+
+    @State private var isSearchVisible = false
+    @State private var searchQuery = ""
+    @State private var caseSensitiveSearch = false
+    @State private var searchMatchIndex = 0
+    @State private var searchMatchTotal = 0
+    @FocusState private var isSearchFieldFocused: Bool
+
     var body: some View {
         switch session.kind {
-        case .ssh, .telnet, .sftp, .externalTool:
-            TerminalContainer(
+        case .ssh, .telnet:
+            VStack(spacing: 0) {
+                sessionLogToolbar
+                if isSearchVisible {
+                    Divider()
+                    terminalSearchBar
+                }
+                Divider()
+                terminalBody
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .ghostSocketToggleTerminalFind)) { _ in
+                guard isActive else { return }
+                toggleTerminalSearchBar()
+            }
+        case .sftp, .externalTool:
+            terminalBody
+        case .rdp:
+            RDPContainer(session: session, isActive: isActive, onDisconnect: {
+                model.sessionEnded(session.id)
+            })
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        default:
+            EmptyView()
+        }
+    }
+
+    private var terminalBody: some View {
+TerminalContainer(
                 session: session,
                 isActive: isActive,
                 fontSize: fontSize,
@@ -949,41 +989,232 @@ struct SessionView: View {
                 onEnded: { model.sessionEnded(session.id) }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .rdp:
-            RDPContainer(session: session, isActive: isActive, onDisconnect: {
-                if model.closeTabOnDisconnect { model.closeSession(session.id) }
-            }, onEnded: {
-                model.sessionEnded(session.id)
-            }, onNeedsReconnect: {
-                model.reconnect(session)
-            })
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .http:
-            HTTPContainer(session: session)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .externalApp:
-            // Only reached when the tool cannot be run: none named, or none by that name.
-            unsupported(session.node.externalApp.isEmpty
-                        ? t("Error.ExternalAppNone")
-                        : String(format: t("Error.ExternalAppMissing"), session.node.externalApp))
-        case .unsupported:
-            unsupported(String(format: t("Error.NotImplemented"), session.node.protocolType))
+    }
+
+
+    private var terminalSearchBar: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                TextField("Find in terminal buffer...", text: $searchQuery)
+                    .textFieldStyle(.plain)
+                    .focused($isSearchFieldFocused)
+                    .onSubmit {
+                        runBufferSearch()
+                    }
+
+                Button("Find") {
+                    runBufferSearch()
+                }
+                .controlSize(.small)
+                .disabled(searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                Toggle("Case Sensitive", isOn: $caseSensitiveSearch)
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+                    .onChange(of: caseSensitiveSearch) { _, _ in
+                        if !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            runBufferSearch()
+                        }
+                    }
+
+                if searchMatchTotal > 0 {
+                    Text("\(searchMatchIndex)/\(searchMatchTotal)")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+
+                    Button {
+                        stepMatch(forward: false)
+                    } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Previous match")
+
+                    Button {
+                        stepMatch(forward: true)
+                    } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Next match")
+                } else if !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("0 matches")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+
+                Button {
+                    isSearchVisible = false
+                    isSearchFieldFocused = false
+                    if let term = SessionViews.shared.view(for: session.id) as? MRNGTerminalView {
+                        term.clearBufferSearchHighlights()
+                    }
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.borderless)
+                .help("Close search (Cmd+F)")
+            }
+
+
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color(NSColor.underPageBackgroundColor))
+    }
+
+    private func toggleTerminalSearchBar() {
+        isSearchVisible.toggle()
+        if isSearchVisible {
+            DispatchQueue.main.async {
+                isSearchFieldFocused = true
+            }
+        } else {
+            isSearchFieldFocused = false
+            if let term = SessionViews.shared.view(for: session.id) as? MRNGTerminalView {
+                term.clearBufferSearchHighlights()
+            }
         }
     }
 
-    private func unsupported(_ msg: String) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: session.node.sfSymbol).font(.system(size: 36))
-            Text("\(session.node.hostname):\(session.node.port)").font(.headline)
-            Text(msg).foregroundStyle(.secondary)
+    private func runBufferSearch() {
+        guard let term = SessionViews.shared.view(for: session.id) as? MRNGTerminalView else {
+            searchMatchIndex = 0
+            searchMatchTotal = 0
+            return
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        let summary = term.performNativeSearch(
+            query: searchQuery,
+            caseSensitive: caseSensitiveSearch,
+            forward: true
+        )
+        searchMatchIndex = summary.index
+        searchMatchTotal = summary.total
+    }
+
+    private func stepMatch(forward: Bool) {
+        guard let term = SessionViews.shared.view(for: session.id) as? MRNGTerminalView else { return }
+        let summary = term.performNativeSearch(
+            query: searchQuery,
+            caseSensitive: caseSensitiveSearch,
+            forward: forward
+        )
+        searchMatchIndex = summary.index
+        searchMatchTotal = summary.total
+    }
+
+    private var sessionLogToolbar: some View {
+        HStack(spacing: 10) {
+            Image(systemName: isLogging ? "record.circle.fill" : "doc.text")
+                .foregroundStyle(isLogging ? .red : .secondary)
+
+            Toggle("Record Session Log", isOn: Binding(
+                get: { isLogging },
+                set: { wantOn in
+                    if wantOn {
+                        startLogging()
+                    } else {
+                        stopLogging()
+                    }
+                }
+            ))
+            .toggleStyle(.switch)
+            .controlSize(.small)
+
+            Toggle("Timestamps", isOn: $includeTimestamps)
+                .toggleStyle(.checkbox)
+                .controlSize(.small)
+                .onChange(of: includeTimestamps) { _, newValue in
+                    SessionViews.shared.recorder(for: session.id).setIncludeTimestamps(newValue)
+                }
+
+            Toggle("Mask Secrets", isOn: $maskSecrets)
+                .toggleStyle(.checkbox)
+                .controlSize(.small)
+                .onChange(of: maskSecrets) { _, newValue in
+                    SessionViews.shared.recorder(for: session.id).setMaskSecrets(newValue)
+                }
+
+            if let url = activeLogURL {
+                Text(url.lastPathComponent)
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+
+                Button {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                } label: {
+                    Image(systemName: "folder")
+                }
+                .buttonStyle(.borderless)
+                .help("Reveal Log File in Finder")
+            }
+
+            if let err = logErrorMessage {
+                Text(err)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .lineLimit(1)
+            }
+
+            Spacer()
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Color(NSColor.controlBackgroundColor))
+        .onDisappear {
+            stopLogging()
+        }
+    }
+
+    private func startLogging() {
+        let panel = NSSavePanel()
+        panel.title = "Save Terminal Session Log"
+        let safeHost = session.node.hostname.isEmpty ? "session" : session.node.hostname
+        panel.nameFieldStringValue = "\(safeHost)-session.log"
+        panel.canCreateDirectories = true
+
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory())
+        let logsDir = appSupport.appendingPathComponent("GhostSocket/Logs", isDirectory: true)
+        try? FileManager.default.createDirectory(at: logsDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        panel.directoryURL = logsDir
+
+        guard panel.runModal() == .OK, let targetURL = panel.url else {
+            isLogging = false
+            return
+        }
+
+        do {
+            let rec = SessionViews.shared.recorder(for: session.id)
+            try rec.prepare(to: targetURL, includeTimestamps: includeTimestamps, maskSecrets: maskSecrets)
+            if let term = SessionViews.shared.view(for: session.id) as? MRNGTerminalView {
+                term.beginSessionRecording(recorder: rec)
+            }
+            activeLogURL = targetURL
+            logErrorMessage = nil
+            isLogging = true
+        } catch {
+            isLogging = false
+            activeLogURL = nil
+            logErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func stopLogging() {
+        if let term = SessionViews.shared.view(for: session.id) as? MRNGTerminalView {
+            term.endSessionRecording(synchronous: false)
+        } else {
+            SessionViews.shared.recorder(for: session.id).cancel()
+        }
+        isLogging = false
     }
 }
 
-/// Rests on a tab for a moment and asks the model to show that tab's live preview. Only
-/// attached when the preview is on in Settings, so with it off the tabs carry no hover
-/// tracking at all.
 struct TabHoverPreview: ViewModifier {
     static let space = "mrngWindow"
     @EnvironmentObject var model: AppModel

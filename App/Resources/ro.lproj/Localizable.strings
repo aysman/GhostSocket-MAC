@@ -509,3 +509,26 @@ Daca ai incredere, exact acest certificat este retinut pentru acest host. Vei fi
 "Settings.Security.KnownHosts" = "SSH Known Hosts";
 "Settings.Security.KnownHostsEmpty" = "No entries in GhostSocket known_hosts.";
 "Settings.Security.KnownHostsClearAll" = "Clear All SSH Known Hosts";
+
+/* Password Vault & RDP Security Alerts */
+"Vault.Title" = "Manager parole (Credential Vault)";
+"Vault.Subtitle" = "Depozit central de acreditări în Keychain macOS — actualizarea unei parole actualizează toate sesiunile asociate.";
+"Vault.Locked.Title" = "Seiful de parole este blocat";
+"Vault.Locked.Body" = "Introduceți parola principală a seifului pentru a vizualiza și edita acreditările salvate.";
+"Vault.UsageCount" = "• folosit în %d sesiuni";
+"Vault.SetMaster.Title" = "Setează parola principală a seifului";
+"Vault.SetMaster.Body" = "Toate acreditările din Keychain vor fi criptate suplimentar cu o cheie AES-256-GCM derivată din această parolă.";
+"Vault.DisableMaster.Title" = "Dezactivează parola principală a seifului";
+"Vault.DisableMaster.Body" = "Introduceți parola principală actuală pentru a elimina stratul suplimentar de criptare.";
+"Vault.Unlock.Title" = "Deblochează seiful de parole";
+"Vault.Unlock.Body" = "Conexiunea \"%@\" folosește acreditări salvate în seiful de parole.";
+"RDP.CertChanged.Title" = "Certificatul serverului RDP s-a schimbat (%@:%d)";
+"RDP.CertChanged.Abort" = "Întrerupe conexiunea";
+"RDP.CertChanged.TrustNew" = "Ai încredere în noul certificat";
+"RDP.CertUntrusted.Title" = "Certificat server RDP neîncrezător (%@:%d)";
+"RDP.CertUntrusted.Trust" = "Ai încredere și conectează";
+"RDP.CertUntrusted.Cancel" = "Anulează";
+"RDP.Share.Title" = "Permiți partajarea folderului cu serverul RDP?";
+"RDP.Share.Body" = "Această configurație solicită acces citire/scriere de la '%@' la folderul local Mac:\n\n%@\n\nPermiteți doar dacă aveți încredere în fișier și în serverul la distanță.";
+"RDP.Share.Allow" = "Permite citire/scriere";
+"RDP.Share.Block" = "Blochează partajarea";

@@ -169,6 +169,13 @@ struct MRNGCommands: Commands {
         CommandGroup(after: .saveItem) {
             Button(t("Menu.Save")) { model?.save() }
                 .keyboardShortcut("s")
+
+            Divider()
+
+            Button("Find in Terminal...") {
+                NotificationCenter.default.post(name: .ghostSocketToggleTerminalFind, object: nil)
+            }
+            .keyboardShortcut("f", modifiers: .command)
                 .disabled(model?.dirty != true)
         }
         CommandGroup(after: .toolbar) {
@@ -607,13 +614,55 @@ struct LanguageSettings: View {
 }
 
 
+private struct KnownHostEntry: Identifiable {
+    let id: Int
+    let rawLine: String
+    let hostSummary: String
+    let keySummary: String
+
+    init(index: Int, line: String) {
+        self.id = index
+        self.rawLine = line
+        let parts = line.split(whereSeparator: { $0.isWhitespace })
+        if parts.count >= 3 {
+            self.hostSummary = String(parts[0])
+            let keyType = String(parts[1])
+            let keyBody = String(parts[2])
+            let tail = keyBody.count > 14 ? "...\(keyBody.suffix(10))" : keyBody
+            self.keySummary = "\(keyType) \(tail)"
+        } else {
+            self.hostSummary = line
+            self.keySummary = ""
+        }
+    }
+}
+
 struct SecuritySettings: View {
     @State private var httpCerts: [(endpoint: String, fingerprint: String)] = []
     @State private var rdpCerts: [(endpoint: String, fingerprint: String)] = []
     @State private var knownHostsLines: [String] = []
+    @State private var filterText: String = ""
 
     var body: some View {
         Form {
+            Section {
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                    TextField("Filter host or fingerprint...", text: $filterText)
+                        .textFieldStyle(.plain)
+                    if !filterText.isEmpty {
+                        Button {
+                            filterText = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+            }
+
             Section(t("Settings.Security.RDPCerts")) {
                 if rdpCerts.isEmpty {
                     Text(t("Settings.Security.RDPCertsEmpty"))
@@ -678,14 +727,36 @@ struct SecuritySettings: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(Array(knownHostsLines.enumerated()), id: \.offset) { idx, line in
+                    let entries = knownHostsLines.enumerated().map { KnownHostEntry(index: $0.offset, line: $0.element) }
+                    let filteredEntries = filterText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        ? entries
+                        : entries.filter {
+                            $0.rawLine.localizedCaseInsensitiveContains(filterText)
+                        }
+                    ForEach(filteredEntries) { entry in
                         HStack {
-                            Text(line)
-                                .font(.system(.caption, design: .monospaced))
-                                .lineLimit(1)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.hostSummary)
+                                    .font(.system(.body, design: .monospaced))
+                                    .lineLimit(1)
+                                if !entry.keySummary.isEmpty {
+                                    Text(entry.keySummary)
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                            }
                             Spacer()
+                            Button {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(entry.rawLine, forType: .string)
+                            } label: {
+                                Image(systemName: "doc.on.doc")
+                            }
+                            .buttonStyle(.borderless)
+                            .help("Copy known_hosts entry")
                             Button(role: .destructive) {
-                                removeKnownHostLine(at: idx)
+                                removeKnownHostLine(at: entry.id)
                             } label: {
                                 Image(systemName: "trash")
                             }

@@ -26,102 +26,13 @@ private enum SSHTransportResolver {
         let savedAt: Date
     }
 
-    private enum ProbeResult: Equatable {
-        case authenticationReached
-        case keyExchangeStalled
-        case otherFailure
-    }
-
     private static let cachePrefix = "sshTransportMode."
     private static let cacheLifetime: TimeInterval = 24 * 60 * 60
-    private static let probeTimeout: TimeInterval = 6
+    private static let maxCacheEntries = 50
 
-    static func resolve(
-        cacheKey: String,
-        normalArguments: [String],
-        compatibilityArguments: [String]
-    ) async -> SSHTransportMode {
-        if let cached = cachedMode(for: cacheKey) {
-            return cached
-        }
-
-        let normal = await probe(arguments: normalArguments)
-        guard normal == .keyExchangeStalled else {
-            if normal == .authenticationReached {
-                save(.system, for: cacheKey)
-            }
-            return .system
-        }
-
-        let compatibility = await probe(arguments: compatibilityArguments)
-        guard compatibility == .authenticationReached else {
-            return .system
-        }
-
-        save(.ipQoSDisabled, for: cacheKey)
-        return .ipQoSDisabled
-    }
-
-    private static func probe(arguments: [String]) async -> ProbeResult {
-        await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            let pipe = Pipe()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-            process.arguments = arguments
-            process.standardOutput = pipe
-            process.standardError = pipe
-
-            do {
-                try process.run()
-            } catch {
-                return .otherFailure
-            }
-
-            let deadline = Date().addingTimeInterval(probeTimeout)
-            while process.isRunning && Date() < deadline {
-                try? await Task.sleep(nanoseconds: 50_000_000)
-            }
-
-            let timedOut = process.isRunning
-            if timedOut {
-                process.terminate()
-                let terminateDeadline = Date().addingTimeInterval(0.5)
-                while process.isRunning && Date() < terminateDeadline {
-                    try? await Task.sleep(nanoseconds: 20_000_000)
-                }
-                if process.isRunning {
-                    kill(process.processIdentifier, SIGKILL)
-                }
-            }
-
-            process.waitUntilExit()
-            let readHandle = pipe.fileHandleForReading
-            let data = readHandle.readDataToEndOfFile()
-            try? readHandle.close()
-            let output = String(decoding: data, as: UTF8.self).lowercased()
-
-            let authenticationMarkers = [
-                "authentications that can continue",
-                "permission denied",
-                "next authentication method",
-                "no supported authentication methods"
-            ]
-            if authenticationMarkers.contains(where: output.contains) ||
-                output.contains("ssh2_msg_kexinit received") {
-                return .authenticationReached
-            }
-
-            if timedOut &&
-                output.contains("ssh2_msg_kexinit sent") &&
-                !output.contains("ssh2_msg_kexinit received") {
-                return .keyExchangeStalled
-            }
-
-            return .otherFailure
-        }.value
-    }
-
-    private static func cachedMode(for key: String) -> SSHTransportMode? {
+    /// Returns a valid cached transport mode without opening a second pre-flight SSH connection.
+    static func cachedMode(for key: String) -> SSHTransportMode? {
+        pruneExpiredEntries()
         let defaultsKey = cachePrefix + key
         guard let data = UserDefaults.standard.data(forKey: defaultsKey),
               let cached = try? JSONDecoder().decode(CachedDecision.self, from: data),
@@ -132,10 +43,35 @@ private enum SSHTransportResolver {
         return cached.mode
     }
 
-    private static func save(_ mode: SSHTransportMode, for key: String) {
+    static func save(_ mode: SSHTransportMode, for key: String) {
+        pruneExpiredEntries()
         let value = CachedDecision(mode: mode, savedAt: Date())
         guard let data = try? JSONEncoder().encode(value) else { return }
         UserDefaults.standard.set(data, forKey: cachePrefix + key)
+    }
+
+    /// Removes expired or invalid transport cache entries and enforces an upper bound.
+    private static func pruneExpiredEntries() {
+        let defaults = UserDefaults.standard
+        let now = Date()
+        var validEntries: [(key: String, savedAt: Date)] = []
+
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(cachePrefix) {
+            guard let data = defaults.data(forKey: key),
+                  let cached = try? JSONDecoder().decode(CachedDecision.self, from: data),
+                  now.timeIntervalSince(cached.savedAt) < cacheLifetime else {
+                defaults.removeObject(forKey: key)
+                continue
+            }
+            validEntries.append((key: key, savedAt: cached.savedAt))
+        }
+
+        if validEntries.count > maxCacheEntries {
+            let overflow = validEntries.sorted { $0.savedAt < $1.savedAt }.prefix(validEntries.count - maxCacheEntries)
+            for entry in overflow {
+                defaults.removeObject(forKey: entry.key)
+            }
+        }
     }
 }
 
@@ -172,12 +108,16 @@ enum CursorBlinkSpeed: String, CaseIterable, Identifiable {
 ///     and re-post a synthetic drag at each tick so the selection extends
 ///     over the newly-revealed lines.
 ///   * **Configurable cursor blink speed**. SwiftTerm hardcodes the animation
-///     duration to 0.7s in `MacCaretView.updateAnimation` and `caretView` is
-///     `internal`, so we reach it via `Mirror` and override the layer
-///     animation directly. DECSCUSR is used for steady vs blink toggle.
+///     duration to 0.7s in `MacCaretView.updateAnimation`, so we locate the
+///     caret subview in the view hierarchy and override its layer animation
+///     directly. DECSCUSR is used for steady vs blink toggle.
 ///   * **Dynamic tab title** via OSC 0/1/2 — delegated to a `TerminalCoordinator`
 ///     stored on the SwiftUI Coordinator so that `setTerminalTitle` can flow
 ///     into the model and re-render the SessionTabBar.
+extension Notification.Name {
+    static let ghostSocketToggleTerminalFind = Notification.Name("pl.aysman.GhostSocket.toggleTerminalFind")
+}
+
 final class MRNGTerminalView: LocalProcessTerminalView, SessionPreviewing {
     private let networkHighlighter = NetworkSyntaxHighlighter()
     private var syntaxHighlightScheduled = false
@@ -191,6 +131,12 @@ final class MRNGTerminalView: LocalProcessTerminalView, SessionPreviewing {
     }
 
     private var mouseMonitor: Any?
+    var logRecorder: SessionLogRecorder?
+    private static let maximumRecordingScrollbackLines = 1_000_000
+    private var userScrollbackLimitBeforeRecording: Int?
+    private var recordingBaselineByteOffset: Int = 0
+    private var didInteractInsideTerminalForSelection = false
+    private var lastKnownPasteboardChangeCount: Int = NSPasteboard.general.changeCount
     private var wheelMonitor: Any?
     private var wordMotionMonitor: Any?
     private var autoScrollTimer: Timer?
@@ -236,12 +182,57 @@ final class MRNGTerminalView: LocalProcessTerminalView, SessionPreviewing {
     func applyScrollbackLines(_ requestedLines: Int) {
         let normalized = max(100_000, requestedLines)
 
+        // While session recording is active, preserve the user's new preference
+        // and restore it once recording stops.
+        if userScrollbackLimitBeforeRecording != nil {
+            userScrollbackLimitBeforeRecording = normalized
+            return
+        }
+
         guard normalized != configuredScrollbackLines else {
             return
         }
 
         changeScrollback(normalized)
         configuredScrollbackLines = normalized
+    }
+
+    /// Expand scrollback to the maximum level during recording without per-chunk I/O overhead.
+    func beginSessionRecording(recorder: SessionLogRecorder) {
+        if userScrollbackLimitBeforeRecording == nil {
+            userScrollbackLimitBeforeRecording = max(100_000, configuredScrollbackLines)
+        }
+        if configuredScrollbackLines < Self.maximumRecordingScrollbackLines {
+            changeScrollback(Self.maximumRecordingScrollbackLines)
+            configuredScrollbackLines = Self.maximumRecordingScrollbackLines
+        }
+        recordingBaselineByteOffset = getBufferAsData(kind: .active, encoding: .utf8).count
+        logRecorder = recorder
+    }
+
+    /// Commit the recorded buffer slice to disk once data reception ends or the session closes,
+    /// then restore the user's configured scrollback limit.
+    func endSessionRecording(synchronous: Bool = false) {
+        if let recorder = logRecorder, recorder.isRecording {
+            let fullData = getBufferAsData(kind: .active, encoding: .utf8)
+            let startOffset = min(recordingBaselineByteOffset, fullData.count)
+            let slice = Data(fullData[startOffset..<fullData.count])
+            recorder.commitSnapshot(data: slice, synchronous: synchronous)
+        }
+        logRecorder = nil
+        recordingBaselineByteOffset = 0
+
+        if let previousLimit = userScrollbackLimitBeforeRecording {
+            userScrollbackLimitBeforeRecording = nil
+            if configuredScrollbackLines != previousLimit {
+                changeScrollback(previousLimit)
+                configuredScrollbackLines = previousLimit
+            }
+        }
+    }
+
+    func finalizeSessionRecording() {
+        endSessionRecording(synchronous: true)
     }
 
 
@@ -611,10 +602,40 @@ final class MRNGTerminalView: LocalProcessTerminalView, SessionPreviewing {
     }
 
     func readTerminalTail(limit: Int = 400) -> String {
-        guard let term = terminalInstance() else { return "" }
-        let data = term.getBufferAsData()
+        let data = getBufferAsData(kind: .active, encoding: .utf8)
         let text = String(decoding: data, as: UTF8.self)
         return String(text.suffix(limit))
+    }
+
+    // Execute a native SwiftTerm buffer search and highlight all visible matches in the terminal renderer.
+    func performNativeSearch(query: String, caseSensitive: Bool, forward: Bool = true) -> (index: Int, total: Int) {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            clearBufferSearchHighlights()
+            return (0, 0)
+        }
+
+        highlightsAllSearchMatches = true
+        searchMatchBackgroundColor = NSColor.systemYellow.withAlphaComponent(0.32)
+        searchMatchForegroundColor = nil
+
+        let options = SearchOptions(caseSensitive: caseSensitive, regex: false, wholeWord: false)
+        let found = forward
+            ? findNext(trimmed, options: options, scrollToResult: true)
+            : findPrevious(trimmed, options: options, scrollToResult: true)
+
+        guard found else {
+            return (0, 0)
+        }
+
+        let summary = searchMatchSummary(trimmed, options: options, limit: 100_000)
+        return (max(1, summary.index), max(1, summary.total))
+    }
+
+    // Clear all native SwiftTerm search highlights and selection.
+    func clearBufferSearchHighlights() {
+        highlightsAllSearchMatches = false
+        clearSearch()
     }
 
     override init(frame: CGRect) {
@@ -645,26 +666,37 @@ final class MRNGTerminalView: LocalProcessTerminalView, SessionPreviewing {
             guard let self, self.isActiveTab, event.window === self.window else { return event }
             switch event.type {
             case .leftMouseDown:
-                if event.modifierFlags.contains(.shift), self.allowMouseReporting,
-                   self.hitTestIsMine(event) {
+                let insideTerminal = self.hitTestIsMine(event)
+                self.didInteractInsideTerminalForSelection = insideTerminal
+                if event.modifierFlags.contains(.shift), self.allowMouseReporting, insideTerminal {
                     self.shiftSelecting = true
                     self.allowMouseReporting = false
                 }
             case .leftMouseUp:
+                let wasDragging = self.isMouseDraggingSelection
+                let startedInside = self.didInteractInsideTerminalForSelection
+                let endedInside = self.hitTestIsMine(event)
                 if self.shiftSelecting {
                     self.shiftSelecting = false
                     self.allowMouseReporting = true
                 }
                 self.isMouseDraggingSelection = false
+                self.didInteractInsideTerminalForSelection = false
                 self.stopAutoScroll()
-                DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
-                    if self.selectionActive,
-                       let text = self.getSelection(), !text.isEmpty {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(text, forType: .string)
+                // Only copy selection when the user actively dragged/clicked inside the terminal;
+                // never overwrite an external system clipboard when returning focus to GhostSocket.
+                if startedInside && (wasDragging || endedInside) {
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self else { return }
+                        if self.selectionActive,
+                           let text = self.getSelection(), !text.isEmpty {
+                            let pb = NSPasteboard.general
+                            pb.clearContents()
+                            pb.setString(text, forType: .string)
+                            self.lastKnownPasteboardChangeCount = pb.changeCount
+                        }
+                        self.scheduleSyntaxHighlighting(immediate: true)
                     }
-                    self.scheduleSyntaxHighlighting(immediate: true)
                 }
             case .leftMouseDragged:
                 self.isMouseDraggingSelection = true
@@ -838,6 +870,13 @@ final class MRNGTerminalView: LocalProcessTerminalView, SessionPreviewing {
             guard let self, self.isActiveTab, event.window === self.window else { return event }
 			let modifiers = event.modifierFlags
 				.intersection(.deviceIndependentFlagsMask)
+
+            // Intercept Cmd+F across the active session window so SwiftTerm never swallows it.
+            if modifiers.intersection([.control, .option, .command, .shift]) == .command,
+               (event.charactersIgnoringModifiers?.lowercased() == "f" || event.keyCode == 3) {
+                NotificationCenter.default.post(name: .ghostSocketToggleTerminalFind, object: nil)
+                return nil
+            }
 
 			let shortcutModifiers = modifiers.intersection([
 				.control,
@@ -1131,8 +1170,7 @@ private func scrollTerminalToBottom() {
     // MARK: - Cursor blink speed
 
     /// Applies the blink speed. Off → DECSCUSR steady block. Slow/Medium/Fast →
-    /// DECSCUSR blink block + custom CABasicAnimation on the (internal) caretView
-    /// reached via reflection.
+    /// DECSCUSR blink block + custom CABasicAnimation on the caret subview.
     func applyCursorBlinkSpeed(_ speed: CursorBlinkSpeed) {
         currentBlinkSpeed = speed
         // DECSCUSR: 2 = steady block, 1 = blink block.
@@ -1142,9 +1180,10 @@ private func scrollTerminalToBottom() {
     }
 
     private func resolveCaretView() -> NSView? {
-        if let cachedCaretView { return cachedCaretView }
-        let mirror = Mirror(reflecting: self)
-        if let cv = mirror.children.first(where: { $0.label == "caretView" })?.value as? NSView {
+        if let cachedCaretView, cachedCaretView.superview != nil {
+            return cachedCaretView
+        }
+        if let cv = subviews.first(where: { String(describing: type(of: $0)).contains("CaretView") }) {
             cachedCaretView = cv
             return cv
         }
@@ -1174,11 +1213,24 @@ private func scrollTerminalToBottom() {
         focusObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            DispatchQueue.main.async { self?.reapplyCursorAnimation() }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.reapplyCursorAnimation()
+                // Clear stale terminal selection when the system pasteboard changed externally
+                // so returning to GhostSocket never clobbers what the user copied in another app.
+                let currentChangeCount = NSPasteboard.general.changeCount
+                if currentChangeCount != self.lastKnownPasteboardChangeCount {
+                    self.lastKnownPasteboardChangeCount = currentChangeCount
+                    if self.selectionActive {
+                        self.selectNone()
+                    }
+                }
+            }
         }
     }
 
     deinit {
+        endSessionRecording(synchronous: true)
         autoScrollTimer?.invalidate()
         trailingHighlightWorkItem?.cancel()
         removeActiveEventMonitors()
@@ -1283,6 +1335,7 @@ struct TerminalContainer: NSViewRepresentable {
         }
 
         SessionViews.shared.register(session.id, term)
+        term.logRecorder = SessionViews.shared.recorder(for: session.id)
 
         let host = SessionHostView(
             content: term,
@@ -1337,20 +1390,8 @@ struct TerminalContainer: NSViewRepresentable {
            session.hops.isEmpty,
            SSHArgumentValidator.validateSession(session) == nil {
             let cacheKey = Self.transportCacheKey(for: session)
-            let normalProbe = Self.probeArguments(for: session, transportMode: .system)
-            let compatibilityProbe = Self.probeArguments(
-                for: session,
-                transportMode: .ipQoSDisabled
-            )
-
-            Task { @MainActor in
-                let mode = await SSHTransportResolver.resolve(
-                    cacheKey: cacheKey,
-                    normalArguments: normalProbe,
-                    compatibilityArguments: compatibilityProbe
-                )
-                startProcess(mode)
-            }
+            let mode = SSHTransportResolver.cachedMode(for: cacheKey) ?? .system
+            startProcess(mode)
         } else {
             startProcess(.system)
         }
@@ -1488,21 +1529,6 @@ struct TerminalContainer: NSViewRepresentable {
         )
     }
 
-    private static func probeArguments(
-        for session: Session,
-        transportMode: SSHTransportMode
-    ) -> [String] {
-        let node = session.node
-        return TerminalCommandBuilder.probeArguments(
-            hostname: node.hostname,
-            port: node.port,
-            username: node.username,
-            jumpSpecs: session.hops.map(\.spec),
-            knownHostsPath: appKnownHostsPath(),
-            transportMode: transportMode
-        )
-    }
-
     static func jumpArgs(_ session: Session) -> [String] {
         TerminalCommandBuilder.jumpArguments(for: session.hops.map(\.spec))
     }
@@ -1536,5 +1562,39 @@ struct TerminalContainer: NSViewRepresentable {
             try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: khURL.path)
         }
         return khURL.path
+    }
+}
+
+
+/// Non-interactive overlay view that highlights search matches directly over the terminal grid.
+private final class SearchHighlightOverlayView: NSView {
+    var matchRects: [CGRect] = []
+    var activeMatchRect: CGRect?
+
+    override var isOpaque: Bool { false }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        return nil
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard !matchRects.isEmpty else { return }
+
+        NSColor.systemYellow.withAlphaComponent(0.24).setFill()
+        for rect in matchRects where rect != activeMatchRect {
+            let path = NSBezierPath(roundedRect: rect, xRadius: 3, yRadius: 3)
+            path.fill()
+        }
+
+        if let active = activeMatchRect {
+            NSColor.systemOrange.withAlphaComponent(0.55).setFill()
+            let activePath = NSBezierPath(roundedRect: active, xRadius: 3, yRadius: 3)
+            activePath.fill()
+
+            NSColor.systemYellow.setStroke()
+            activePath.lineWidth = 1.5
+            activePath.stroke()
+        }
     }
 }

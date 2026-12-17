@@ -98,9 +98,9 @@ struct PasswordManagerSheet: View {
                 .font(.title2)
                 .foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Menedżer haseł (Credential Vault)")
+                Text(t("Vault.Title"))
                     .font(.headline)
-                Text("Centralny magazyn poświadczeń w pęku kluczy macOS — zmiana hasła aktualizuje wszystkie powiązane sesje.")
+                Text(t("Vault.Subtitle"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -123,9 +123,9 @@ struct PasswordManagerSheet: View {
             Image(systemName: "lock.shield.fill")
                 .font(.system(size: 42))
                 .foregroundStyle(.secondary)
-            Text("Magazyn haseł jest zablokowany")
+            Text(t("Vault.Locked.Title"))
                 .font(.title3.weight(.semibold))
-            Text("Podaj hasło główne magazynu, aby wyświetlić i edytować zapisane poświadczenia.")
+            Text(t("Vault.Locked.Body"))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -219,7 +219,7 @@ struct PasswordManagerSheet: View {
                                         .foregroundStyle(.secondary)
                                     let count = usageCount(for: item.id)
                                     if count > 0 {
-                                        Text("• używane w \(count) sesjach")
+                                        Text(String(format: t("Vault.UsageCount"), count))
                                             .font(.caption2)
                                             .foregroundStyle(.blue)
                                     }
@@ -399,9 +399,9 @@ private struct MasterVaultSetupModal: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Ustaw Master Password magazynu")
+            Text(t("Vault.SetMaster.Title"))
                 .font(.headline)
-            Text("Wszystkie poświadczenia w Keychain zostaną dodatkowo zaszyfrowane kluczem AES-256-GCM wyprowadzonym z tego hasła.")
+            Text(t("Vault.SetMaster.Body"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -436,9 +436,9 @@ private struct RemoveMasterVaultModal: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Wyłącz Master Password magazynu")
+            Text(t("Vault.DisableMaster.Title"))
                 .font(.headline)
-            Text("Podaj obecne hasło główne sejfu, aby zdjąć dodatkową warstwę szyfrowania.")
+            Text(t("Vault.DisableMaster.Body"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -477,10 +477,10 @@ struct VaultUnlockSheet: View {
                 .font(.system(size: 36))
                 .foregroundStyle(Color.accentColor)
 
-            Text("Odblokuj magazyn haseł")
+            Text(t("Vault.Unlock.Title"))
                 .font(.headline)
 
-            Text("Połączenie „\(targetNode.name)” korzysta z poświadczeń zapisanych w magazynie haseł.")
+            Text(String(format: t("Vault.Unlock.Body"), targetNode.name))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

@@ -200,8 +200,22 @@ public final class MRNGNode: Identifiable, Hashable {
     public static let credentialIdAttribute = "NXTCredentialId"
     public static let inheritCredentialIdAttribute = "InheritNXTCredentialId"
 
-    /// Optional credential resolver from the external vault (VaultStore) by UUID.
-    public nonisolated(unsafe) static var credentialResolver: ((UUID) -> (username: String, domain: String, password: String)?)?
+    private static let credentialResolverLock = NSLock()
+    private static var _credentialResolver: (@Sendable (UUID) -> (username: String, domain: String, password: String)?)?
+
+    /// Optional credential resolver from the external vault (VaultStore) by UUID (thread-safe).
+    public static var credentialResolver: (@Sendable (UUID) -> (username: String, domain: String, password: String)?)? {
+        get {
+            credentialResolverLock.lock()
+            defer { credentialResolverLock.unlock() }
+            return _credentialResolver
+        }
+        set {
+            credentialResolverLock.lock()
+            _credentialResolver = newValue
+            credentialResolverLock.unlock()
+        }
+    }
 
     public var credentialID: String {
         resolved(MRNGNode.credentialIdAttribute, inheritKey: MRNGNode.inheritCredentialIdAttribute) ?? ""
