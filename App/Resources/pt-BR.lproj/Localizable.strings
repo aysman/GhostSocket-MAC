@@ -530,3 +530,29 @@ Confiar nele memoriza este certificado exato para este host. Você será pergunt
 "RDP.Share.Body" = "Esta configuração solicita acesso de leitura/gravação de '%@' à sua pasta local do Mac:\n\n%@\n\nPermita apenas se você confiar no arquivo e no servidor remoto.";
 "RDP.Share.Allow" = "Permitir leitura/gravação";
 "RDP.Share.Block" = "Bloquear compartilhamento";
+
+/* SSH/RDP extended termination messages */
+"Termination.SSH.IdleTimeout.Title" = "Sessão SSH desconectada por inatividade";
+"Termination.SSH.IdleTimeout.Body" = "O host remoto encerrou a sessão SSH (provavelmente devido ao tempo limite de inatividade).";
+"Termination.SSH.NegotiationFailed.Title" = "Falha na negociação de algoritmos SSH";
+"Termination.SSH.NegotiationFailed.Body" = "Nenhum algoritmo comum de cifra, troca de chaves, MAC ou chave do host foi encontrado.";
+"Termination.SSH.BannerFailed.Title" = "Falha no handshake SSH";
+"Termination.SSH.BannerFailed.Body" = "O host remoto encerrou a conexão antes de concluir a troca de banner SSH.";
+"Termination.SSH.AdminProhibited.Title" = "Canal SSH proibido administrativamente";
+"Termination.SSH.AdminProhibited.Body" = "O servidor SSH recusou a abertura do canal ou sessão solicitada.";
+"Termination.RDP.AuthFailed.Title" = "Falha na autenticação RDP";
+"Termination.RDP.AuthFailed.Body" = "O host remoto recusou a autenticação RDP. Verifique as credenciais e o NLA.";
+"Termination.RDP.Cancelled.Title" = "Conexão RDP cancelada";
+"Termination.RDP.Cancelled.Body" = "A conexão RDP foi cancelada antes de ser concluída.";
+"Termination.RDP.TLSFailed.Title" = "Falha no handshake TLS do RDP";
+"Termination.RDP.TLSFailed.Body" = "Não foi possível estabelecer uma sessão TLS segura com o host RDP.";
+"Termination.RDP.SecurityNegoFailed.Title" = "Falha na negociação de segurança RDP";
+"Termination.RDP.SecurityNegoFailed.Body" = "O cliente e o host RDP não concordaram em um protocolo de segurança.";
+"Termination.RDP.LogonFailed.Title" = "Falha no logon RDP";
+"Termination.RDP.LogonFailed.Body" = "O logon foi recusado. Verifique usuário, senha e domínio.";
+"Termination.RDP.InsufficientPrivileges.Title" = "Acesso RDP negado";
+"Termination.RDP.InsufficientPrivileges.Body" = "A conta não tem privilégios suficientes para iniciar uma sessão RDP.";
+"Termination.RDP.RemoteClosed.Title" = "Sessão RDP fechada pelo servidor";
+"Termination.RDP.RemoteClosed.Body" = "O host remoto encerrou a sessão RDP inesperadamente.";
+"Termination.RDP.LicenseError.Title" = "Erro de licenciamento RDP";
+"Termination.RDP.LicenseError.Body" = "O host remoto relatou um erro de licença RDS/CAL.";

@@ -530,3 +530,29 @@ Buna güvenmek, bu sunucu için tam olarak bu sertifikayı hatırlar. Değişirs
 "RDP.Share.Body" = "Bu bağlantı yapılandırması '%@' konumundan yerel Mac klasörünüze okuma/yazma erişimi istiyor:\n\n%@\n\nYalnızca hem yapılandırma dosyasına hem de uzak sunucuya güveniyorsanız izin verin.";
 "RDP.Share.Allow" = "Okuma/Yazma İzni Ver";
 "RDP.Share.Block" = "Paylaşımı Engelle";
+
+/* SSH/RDP extended termination messages */
+"Termination.SSH.IdleTimeout.Title" = "SSH oturumu hareketsizlik nedeniyle sonlandırıldı";
+"Termination.SSH.IdleTimeout.Body" = "Uzak ana bilgisayar SSH oturumunu kapattı (muhtemelen hareketsizlik zaman aşımı nedeniyle).";
+"Termination.SSH.NegotiationFailed.Title" = "SSH algoritma anlaşması başarısız";
+"Termination.SSH.NegotiationFailed.Body" = "İstemci ve sunucu arasında ortak şifre, anahtar değişimi, MAC veya ana bilgisayar anahtarı bulunamadı.";
+"Termination.SSH.BannerFailed.Title" = "SSH el sıkışması başarısız";
+"Termination.SSH.BannerFailed.Body" = "Uzak ana bilgisayar SSH banner değişimi tamamlanmadan bağlantıyı kapattı.";
+"Termination.SSH.AdminProhibited.Title" = "SSH kanalı yönetici tarafından yasaklandı";
+"Termination.SSH.AdminProhibited.Body" = "SSH sunucusu istenen kanalı veya oturumu açmayı reddetti.";
+"Termination.RDP.AuthFailed.Title" = "RDP kimlik doğrulaması başarısız";
+"Termination.RDP.AuthFailed.Body" = "Uzak ana bilgisayar RDP kimlik doğrulamasını reddetti. Bilgileri ve NLA ayarlarını kontrol edin.";
+"Termination.RDP.Cancelled.Title" = "RDP bağlantısı iptal edildi";
+"Termination.RDP.Cancelled.Body" = "RDP bağlantısı tamamlanmadan iptal edildi.";
+"Termination.RDP.TLSFailed.Title" = "RDP TLS el sıkışması başarısız";
+"Termination.RDP.TLSFailed.Body" = "RDP ana bilgisayarıyla güvenli bir TLS oturumu kurulamadı.";
+"Termination.RDP.SecurityNegoFailed.Title" = "RDP güvenlik anlaşması başarısız";
+"Termination.RDP.SecurityNegoFailed.Body" = "İstemci ve RDP ana bilgisayarı ortak bir güvenlik protokolünde anlaşamadı.";
+"Termination.RDP.LogonFailed.Title" = "RDP oturum açma başarısız";
+"Termination.RDP.LogonFailed.Body" = "Oturum açma reddedildi. Kullanıcı adı, parola ve etki alanını kontrol edin.";
+"Termination.RDP.InsufficientPrivileges.Title" = "RDP erişimi reddedildi";
+"Termination.RDP.InsufficientPrivileges.Body" = "Kullanıcı hesabının RDP oturumu başlatmak için yeterli yetkisi yok.";
+"Termination.RDP.RemoteClosed.Title" = "RDP oturumu sunucu tarafından kapatıldı";
+"Termination.RDP.RemoteClosed.Body" = "Uzak ana bilgisayar RDP oturumunu beklenmedik şekilde kapattı.";
+"Termination.RDP.LicenseError.Title" = "RDP lisans hatası";
+"Termination.RDP.LicenseError.Body" = "Uzak ana bilgisayar bir RDS/CAL lisans hatası bildirdi.";

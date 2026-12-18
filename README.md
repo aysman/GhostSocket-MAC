@@ -32,10 +32,10 @@ Pre-built macOS releases (`.dmg` installer and `.zip` update archives) are publi
 
 | Release | Downloads |
 |---|---|
-| **[Latest Release (`v2.1.11`)](https://github.com/aysman/GhostSocket-MAC/releases/latest)** | [![Latest](https://img.shields.io/github/downloads/aysman/GhostSocket-MAC/latest/total?label=latest&color=44cc11)](https://github.com/aysman/GhostSocket-MAC/releases/latest) |
+| **[Latest Release (`v2.2.0`)](https://github.com/aysman/GhostSocket-MAC/releases/latest)** | [![Latest](https://img.shields.io/github/downloads/aysman/GhostSocket-MAC/latest/total?label=latest&color=44cc11)](https://github.com/aysman/GhostSocket-MAC/releases/latest) |
 | **[All Releases](https://github.com/aysman/GhostSocket-MAC/releases)** | [![Total](https://img.shields.io/github/downloads/aysman/GhostSocket-MAC/total?label=total&color=44cc11)](https://github.com/aysman/GhostSocket-MAC/releases) |
 
-## What's New in `v2.1.11`
+## What's New in `v2.2.0`
 
 - **Native Terminal Search (`Cmd+F`):** Highlights render directly inside the `SwiftTerm` grid and scroll 1:1 with the buffer, with match count summary and next/previous navigation.
 - **Faster SSH Startup:** Eliminated the duplicate `ssh -vv` pre-flight probe and added automatic TTL cleanup plus an LRU cap (50 entries) for the transport cache.

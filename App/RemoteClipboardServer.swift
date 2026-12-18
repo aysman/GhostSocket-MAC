@@ -3,7 +3,7 @@
 // See LICENSE for full text.
 
 import AppKit
-import FileProvider
+@preconcurrency import FileProvider
 
 /// The app's half of pasting remote files into the Finder; the other half is the File
 /// Provider extension (FileProvider/FileProviderExtension.swift).
@@ -145,15 +145,17 @@ final class RemoteClipboardServer {
     private func explainDisabled() {
         guard !explainedDisabled else { return }
         explainedDisabled = true
-        let alert = NSAlert()
-        alert.messageText = t("RemoteFiles.Disabled.Title")
-        alert.informativeText = t("RemoteFiles.Disabled.Body")
-        alert.addButton(withTitle: t("RemoteFiles.Disabled.Open"))
-        alert.addButton(withTitle: t("RemoteFiles.Disabled.Later"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        // Login Items & Extensions; File Providers is a row in its Extensions part.
-        if let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") {
-            NSWorkspace.shared.open(url)
+        MainActor.assumeIsolated {
+            let alert = NSAlert()
+            alert.messageText = t("RemoteFiles.Disabled.Title")
+            alert.informativeText = t("RemoteFiles.Disabled.Body")
+            alert.addButton(withTitle: t("RemoteFiles.Disabled.Open"))
+            alert.addButton(withTitle: t("RemoteFiles.Disabled.Later"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            // Login Items & Extensions; File Providers is a row in its Extensions part.
+            if let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") {
+                NSWorkspace.shared.open(url)
+            }
         }
     }
 
@@ -320,8 +322,10 @@ final class RemoteClipboardServer {
             handling.insert(id)
             let client = clients[request.generation]?.value
             let lock = clients[request.generation]?.lock ?? 0
-            let panel = TransferPanel(name: request.name ?? "?", total: request.size,
-                                      cancel: dir.appendingPathComponent(id + ".cancel"))
+            let panel = MainActor.assumeIsolated {
+                TransferPanel(name: request.name ?? "?", total: request.size,
+                              cancel: dir.appendingPathComponent(id + ".cancel"))
+            }
             try? FileManager.default.removeItem(at: url)
             RemoteClipboard.log("serve: request \(id) gen \(request.generation) index \(request.index) size \(request.size)")
             queue.addOperation { [weak self, weak panel] in
@@ -425,6 +429,7 @@ final class RemoteClipboardServer {
 /// the fetch fails its message is a bare error number. This small floating window, owned by
 /// the app that is actually moving the bytes, says how far along the copy is and, if it
 /// fails, why.
+@MainActor
 private final class TransferPanel: NSObject, NSWindowDelegate {
     /// Nothing else holds a panel once its transfer is over, and a failure stays on screen
     /// until the user closes it — so the open ones are kept here.

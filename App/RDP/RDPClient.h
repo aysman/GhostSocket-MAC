@@ -25,6 +25,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) uint32_t clipDataId;
 @end
 
+NS_SWIFT_UI_ACTOR
 @protocol RDPClientDelegate <NSObject>
 - (void)rdpClient:(RDPClient *)client didConnectWithWidth:(int)width height:(int)height;
 - (void)rdpClient:(RDPClient *)client didUpdateImage:(CGImageRef)image;

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Diagnostyka zakończenia sesji SSH i RDP z obsługą kodów błędów FreeRDP oraz normalizacją wyjścia terminala.
+/// Session termination diagnostics for SSH and RDP with FreeRDP error code handling and terminal output normalization.
 public enum GhostSocketTerminationReason: Sendable {
     case normalExit
     case authenticationFailed
@@ -17,6 +17,11 @@ public enum GhostSocketTerminationReason: Sendable {
     case remoteClosed
     case remoteLogoff
     case administrativeDisconnect
+    case cipherMismatch
+    case accessDenied
+    case licenseError
+    case cancelled
+    case tlsFailure
     case idleTimeout
     case unknown
 }
@@ -150,6 +155,54 @@ public enum GhostSocketSessionTerminationMessages {
                 reason: .remoteClosed
             )
         }
+        if contains(output, "closed by remote host") ||
+            contains(output, "Timeout, server") ||
+            contains(output, "client_loop: send disconnect") ||
+            contains(output, "Connection closed by") {
+            return info(
+                title: translate("Termination.SSH.IdleTimeout.Title"),
+                message: translate("Termination.SSH.IdleTimeout.Body"),
+                details: details,
+                reason: .idleTimeout
+            )
+        }
+        if contains(output, "Connection to ") && contains(output, "closed.") {
+            return info(
+                title: translate("Termination.SSH.RemoteClosed.Title"),
+                message: translate("Termination.SSH.RemoteClosed.Body"),
+                details: details,
+                reason: .remoteClosed
+            )
+        }
+        if contains(output, "no matching cipher found") ||
+            contains(output, "no matching key exchange method found") ||
+            contains(output, "no matching host key type found") ||
+            contains(output, "no matching MAC found") ||
+            contains(output, "Unable to negotiate with") {
+            return error(
+                title: translate("Termination.SSH.NegotiationFailed.Title"),
+                message: translate("Termination.SSH.NegotiationFailed.Body"),
+                details: details,
+                reason: .cipherMismatch
+            )
+        }
+        if contains(output, "kex_exchange_identification") {
+            return error(
+                title: translate("Termination.SSH.BannerFailed.Title"),
+                message: translate("Termination.SSH.BannerFailed.Body"),
+                details: details,
+                reason: .connectionReset
+            )
+        }
+        if contains(output, "Administratively prohibited") ||
+            contains(output, "channel open failed") {
+            return error(
+                title: translate("Termination.SSH.AdminProhibited.Title"),
+                message: translate("Termination.SSH.AdminProhibited.Body"),
+                details: details,
+                reason: .accessDenied
+            )
+        }
         return error(
             title: translate("Termination.SSH.Unknown.Title"),
             message: translate("Termination.SSH.Unknown.Body"),
@@ -168,12 +221,47 @@ public enum GhostSocketSessionTerminationMessages {
                 details: "ERRCONNECT_DNS_NAME_NOT_FOUND [\(hex)]",
                 reason: .hostNotFound
             )
+        case 0x00020009:
+            return error(
+                title: translate("Termination.RDP.AuthFailed.Title"),
+                message: translate("Termination.RDP.AuthFailed.Body"),
+                details: "ERRCONNECT_AUTHENTICATION_FAILED [\(hex)]",
+                reason: .authenticationFailed
+            )
+        case 0x0002000B:
+            return info(
+                title: translate("Termination.RDP.Cancelled.Title"),
+                message: translate("Termination.RDP.Cancelled.Body"),
+                details: "ERRCONNECT_CONNECT_CANCELLED [\(hex)]",
+                reason: .cancelled
+            )
+        case 0x0002000C:
+            return error(
+                title: translate("Termination.RDP.TLSFailed.Title"),
+                message: translate("Termination.RDP.TLSFailed.Body"),
+                details: "ERRCONNECT_TLS_CONNECT_FAILED [\(hex)]",
+                reason: .tlsFailure
+            )
         case 0x0002000D:
             return error(
                 title: translate("Termination.RDP.TransportFailed.Title"),
                 message: translate("RDP.Reason.Unreachable"),
                 details: "ERRCONNECT_CONNECT_TRANSPORT_FAILED [\(hex)]",
                 reason: .transportFailure
+            )
+        case 0x0002000E:
+            return error(
+                title: translate("Termination.RDP.SecurityNegoFailed.Title"),
+                message: translate("Termination.RDP.SecurityNegoFailed.Body"),
+                details: "ERRCONNECT_SECURITY_NEGO_CONNECT_FAILED [\(hex)]",
+                reason: .tlsFailure
+            )
+        case 0x00020014:
+            return error(
+                title: translate("Termination.RDP.LogonFailed.Title"),
+                message: translate("Termination.RDP.LogonFailed.Body"),
+                details: "ERRCONNECT_LOGON_FAILURE [\(hex)]",
+                reason: .authenticationFailed
             )
         default:
             let detail = String(format: translate("Termination.RDP.ErrorCodeDetail"), hex)
@@ -244,6 +332,34 @@ public enum GhostSocketSessionTerminationMessages {
                 details: technical + " ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION.",
                 reason: .administrativeDisconnect
             )
+        case 0x0009:
+            return error(
+                title: translate("Termination.RDP.InsufficientPrivileges.Title"),
+                message: translate("Termination.RDP.InsufficientPrivileges.Body"),
+                details: technical + " ERRINFO_SERVER_INSUFFICIENT_PRIVILEGES.",
+                reason: .accessDenied
+            )
+        case 0x000B:
+            return Self.info(
+                title: translate("Termination.RDP.RemoteClosed.Title"),
+                message: translate("Termination.RDP.RemoteClosed.Body"),
+                details: technical + " ERRINFO_CLOSE_STACK_ON_DRIVER_FAILURE.",
+                reason: .remoteClosed
+            )
+        case 0x0100...0x0109:
+            return error(
+                title: translate("Termination.RDP.LicenseError.Title"),
+                message: translate("Termination.RDP.LicenseError.Body"),
+                details: technical + " ERRINFO_LICENSE_ERROR.",
+                reason: .licenseError
+            )
+        case 0x0409:
+            return Self.info(
+                title: translate("Termination.RDP.Cancelled.Title"),
+                message: translate("Termination.RDP.Cancelled.Body"),
+                details: technical + " ERRINFO_CB_CONNECTION_CANCELLED.",
+                reason: .cancelled
+            )
         default:
             let base = forRdp(errorCode: lastError, wasConnected: wasConnected, translate: translate)
             return GhostSocketTerminationMessage(
@@ -270,7 +386,7 @@ public enum GhostSocketSessionTerminationMessages {
 
         while i < chars.count {
             let c = chars[i]
-            // Pomijanie sekwencji ANSI CSI (\u{001B}[...)
+            // Skip ANSI CSI escape sequences (\u{001B}[...)
             if c == "\u{001B}" && i + 1 < chars.count && chars[i + 1] == "[" {
                 i += 2
                 while i < chars.count {

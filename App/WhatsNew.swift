@@ -117,10 +117,10 @@ final class WhatsNewStore: ObservableObject {
         /// Bundled release notes for the currently running build, used as a fallback when
     /// GitHub Releases cannot be reached or the release has not been published yet.
     static var bundledCurrentNote: ReleaseNote? {
-        guard runningVersion == "2.1.11" else { return nil }
+        guard runningVersion == "2.2.0" || runningVersion == "2.1.11" else { return nil }
         return ReleaseNote(
-            id: "v2.1.11",
-            title: "GhostSocket v2.1.11 (build 2111)",
+            id: "v\(runningVersion)",
+            title: "GhostSocket v\(runningVersion) (build \(runningBuild))",
             date: "2026-12-17",
             body: """
 ### Terminal & SSH

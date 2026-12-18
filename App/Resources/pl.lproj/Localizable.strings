@@ -530,3 +530,29 @@ Zaufanie zapamietuje dokladnie ten certyfikat dla tego hosta. Zapytamy ponownie,
 "RDP.Share.Body" = "Ta konfiguracja połączenia żąda dostępu do odczytu i zapisu z '%@' do lokalnego folderu na Macu:\n\n%@\n\nZezwól tylko wtedy, gdy ufasz zarówno plikowi konfiguracji, jak i zdalnemu serwerowi.";
 "RDP.Share.Allow" = "Zezwól na odczyt/zapis";
 "RDP.Share.Block" = "Zablokuj udostępnianie";
+
+/* SSH/RDP extended termination messages */
+"Termination.SSH.IdleTimeout.Title" = "Sesja SSH rozłączona z powodu nieaktywności";
+"Termination.SSH.IdleTimeout.Body" = "Zdalny host zamknął sesję SSH (prawdopodobnie z powodu przekroczenia czasu nieaktywności).";
+"Termination.SSH.NegotiationFailed.Title" = "Błąd negocjacji algorytmów SSH";
+"Termination.SSH.NegotiationFailed.Body" = "Klient i serwer nie uzgodniły wspólnego szyfru (cipher), wymiany kluczy, MAC lub typu klucza hosta.";
+"Termination.SSH.BannerFailed.Title" = "Błąd powitania SSH (handshake)";
+"Termination.SSH.BannerFailed.Body" = "Zdalny host zamknął połączenie przed zakończeniem wymiany banera protokołu SSH.";
+"Termination.SSH.AdminProhibited.Title" = "Kanał SSH zablokowany przez administratora";
+"Termination.SSH.AdminProhibited.Body" = "Serwer SSH odrzucił otwarcie żądanego kanału lub sesji.";
+"Termination.RDP.AuthFailed.Title" = "Błąd uwierzytelniania RDP";
+"Termination.RDP.AuthFailed.Body" = "Zdalny host odrzucił uwierzytelnianie RDP. Sprawdź dane logowania oraz ustawienia NLA.";
+"Termination.RDP.Cancelled.Title" = "Połączenie RDP anulowane";
+"Termination.RDP.Cancelled.Body" = "Połączenie RDP zostało anulowane przed zakończeniem.";
+"Termination.RDP.TLSFailed.Title" = "Błąd połączenia TLS dla RDP";
+"Termination.RDP.TLSFailed.Body" = "Nie udało się zestawić bezpiecznej sesji TLS z hostem RDP. Sprawdź certyfikaty i protokoły.";
+"Termination.RDP.SecurityNegoFailed.Title" = "Błąd negocjacji zabezpieczeń RDP";
+"Termination.RDP.SecurityNegoFailed.Body" = "Klient i host RDP nie uzgodniły wspólnego protokołu zabezpieczeń.";
+"Termination.RDP.LogonFailed.Title" = "Nieudane logowanie RDP";
+"Termination.RDP.LogonFailed.Body" = "Logowanie zostało odrzucone. Sprawdź nazwę użytkownika, hasło, domenę i stan konta.";
+"Termination.RDP.InsufficientPrivileges.Title" = "Brak uprawnień RDP";
+"Termination.RDP.InsufficientPrivileges.Body" = "Konto użytkownika nie ma wystarczających uprawnień do uruchomienia sesji RDP na tym hoście.";
+"Termination.RDP.RemoteClosed.Title" = "Sesja RDP zamknięta przez serwer";
+"Termination.RDP.RemoteClosed.Body" = "Zdalny host niespodziewanie zamknął sesję RDP.";
+"Termination.RDP.LicenseError.Title" = "Błąd licencjonowania RDP";
+"Termination.RDP.LicenseError.Body" = "Zdalny host zgłosił błąd licencji RDS/CAL.";

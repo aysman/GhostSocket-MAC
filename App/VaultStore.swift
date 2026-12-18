@@ -81,10 +81,15 @@ final class VaultStore: ObservableObject {
     @Published private(set) var hasMasterPassword: Bool = false
 
     private var activeMasterKey: SymmetricKey?
+    private var cachedDeviceKey: SymmetricKey?
+    private static let legacyBiometricCleanupKey = "vault.legacyBiometricKeyCleanedV1"
 
     private init() {
-        // Usuń ewentualny pozostały klucz biometryczny z poprzednich wersji
-        deleteKeychainItem(service: keychainService, account: legacyBiometricKeyAccount)
+        // Run legacy biometric key cleanup only once to avoid extra Keychain access on every launch.
+        if !UserDefaults.standard.bool(forKey: Self.legacyBiometricCleanupKey) {
+            deleteKeychainItem(service: keychainService, account: legacyBiometricKeyAccount)
+            UserDefaults.standard.set(true, forKey: Self.legacyBiometricCleanupKey)
+        }
         setupAutoLockObservers()
         reloadMetadata()
     }
@@ -282,17 +287,24 @@ final class VaultStore: ObservableObject {
     }
 
     private func getOrCreateDeviceKey() -> SymmetricKey? {
+        if let cached = cachedDeviceKey {
+            return cached
+        }
         if var existing = readKeychainItem(service: keychainService, account: deviceKeyAccount),
            existing.count == 32 {
             defer { wipeData(&existing) }
-            return SymmetricKey(data: existing)
+            let key = SymmetricKey(data: existing)
+            cachedDeviceKey = key
+            return key
         }
         var raw = randomBytes(count: 32)
         defer { wipeData(&raw) }
         guard (try? writeKeychainItem(service: keychainService, account: deviceKeyAccount, data: raw)) != nil else {
             return nil
         }
-        return SymmetricKey(data: raw)
+        let key = SymmetricKey(data: raw)
+        cachedDeviceKey = key
+        return key
     }
 
     private func persist(salt: Data?, iterations: Int) throws {
@@ -377,13 +389,14 @@ final class VaultStore: ObservableObject {
             if SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
                let data = result as? Data {
                 if candidateService != service {
-                    try? writeKeychainItem(service: service, account: account, data: data)
-                    let cleanup: [String: Any] = [
-                        kSecClass as String: kSecClassGenericPassword,
-                        kSecAttrService as String: candidateService,
-                        kSecAttrAccount as String: account
-                    ]
-                    SecItemDelete(cleanup as CFDictionary)
+                    if (try? writeKeychainItem(service: service, account: account, data: data)) != nil {
+                        let cleanup: [String: Any] = [
+                            kSecClass as String: kSecClassGenericPassword,
+                            kSecAttrService as String: candidateService,
+                            kSecAttrAccount as String: account
+                        ]
+                        SecItemDelete(cleanup as CFDictionary)
+                    }
                 }
                 return data
             }

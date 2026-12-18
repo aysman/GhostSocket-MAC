@@ -532,3 +532,29 @@ Daca ai incredere, exact acest certificat este retinut pentru acest host. Vei fi
 "RDP.Share.Body" = "Această configurație solicită acces citire/scriere de la '%@' la folderul local Mac:\n\n%@\n\nPermiteți doar dacă aveți încredere în fișier și în serverul la distanță.";
 "RDP.Share.Allow" = "Permite citire/scriere";
 "RDP.Share.Block" = "Blochează partajarea";
+
+/* SSH/RDP extended termination messages */
+"Termination.SSH.IdleTimeout.Title" = "Sesiune SSH deconectată din cauza inactivității";
+"Termination.SSH.IdleTimeout.Body" = "Gazda la distanță a închis sesiunea SSH (probabil din cauza expirării timpului de inactivitate).";
+"Termination.SSH.NegotiationFailed.Title" = "Negocierea algoritmilor SSH a eșuat";
+"Termination.SSH.NegotiationFailed.Body" = "Nu s-a găsit niciun algoritm comun de cifrare, schimb de chei, MAC sau cheie de gazdă.";
+"Termination.SSH.BannerFailed.Title" = "Handshake SSH eșuat";
+"Termination.SSH.BannerFailed.Body" = "Gazda la distanță a închis conexiunea înainte de schimbul de banner SSH.";
+"Termination.SSH.AdminProhibited.Title" = "Canal SSH interzis de administrator";
+"Termination.SSH.AdminProhibited.Body" = "Serverul SSH a refuzat deschiderea canalului sau sesiunii solicitate.";
+"Termination.RDP.AuthFailed.Title" = "Autentificare RDP eșuată";
+"Termination.RDP.AuthFailed.Body" = "Gazda la distanță a respins autentificarea RDP. Verifică datele și NLA.";
+"Termination.RDP.Cancelled.Title" = "Conexiune RDP anulată";
+"Termination.RDP.Cancelled.Body" = "Conexiunea RDP a fost anulată înainte de finalizare.";
+"Termination.RDP.TLSFailed.Title" = "Handshake TLS RDP eșuat";
+"Termination.RDP.TLSFailed.Body" = "Nu s-a putut stabili o sesiune TLS securizată cu gazda RDP.";
+"Termination.RDP.SecurityNegoFailed.Title" = "Negocierea securității RDP a eșuat";
+"Termination.RDP.SecurityNegoFailed.Body" = "Clientul și gazda RDP nu au putut conveni asupra unui protocol de securitate.";
+"Termination.RDP.LogonFailed.Title" = "Conectare RDP eșuată";
+"Termination.RDP.LogonFailed.Body" = "Conectarea a fost respinsă. Verifică utilizatorul, parola și domeniul.";
+"Termination.RDP.InsufficientPrivileges.Title" = "Acces RDP refuzat";
+"Termination.RDP.InsufficientPrivileges.Body" = "Contul nu are privilegii suficiente pentru a porni o sesiune RDP.";
+"Termination.RDP.RemoteClosed.Title" = "Sesiune RDP închisă de server";
+"Termination.RDP.RemoteClosed.Body" = "Gazda la distanță a închis sesiunea RDP în mod neașteptat.";
+"Termination.RDP.LicenseError.Title" = "Eroare de licențiere RDP";
+"Termination.RDP.LicenseError.Body" = "Gazda la distanță a raportat o eroare de licență RDS/CAL.";

@@ -7,6 +7,7 @@ import AppKit
 
 /// Custom About panel for GhostSocket — replaces the auto-generated one so we
 /// can add author/email/repo links inside the standard NSApp About window.
+@MainActor
 enum AboutPanel {
     static func show() {
         let credits = NSMutableAttributedString()
@@ -67,6 +68,7 @@ enum AboutPanel {
 /// Help window shown by the Help menu. Plain SwiftUI content so it stays in
 /// sync with the bilingual UI; opens its own NSWindow so it's not tied to
 /// the document window's lifetime.
+@MainActor
 enum HelpWindow {
     private static var window: NSWindow?
 

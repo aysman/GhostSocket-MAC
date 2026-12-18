@@ -97,10 +97,11 @@ enum TerminalThemes {
         "8a898a", "e50001", "00d800", "e5e500", "0700fe", "e500e5", "00e5e5", "e5e5e5",
     ]
     // Default colors captured once (bg/fg/cursor are not derivable from the palette).
-    private static var defaultBg: NSColor?
-    private static var defaultFg: NSColor?
-    private static var defaultCaret: NSColor?
+    @MainActor private static var defaultBg: NSColor?
+    @MainActor private static var defaultFg: NSColor?
+    @MainActor private static var defaultCaret: NSColor?
 
+    @MainActor
     static func apply(_ name: String, to term: LocalProcessTerminalView) {
         // Capture the default colors before any modification (once).
         if defaultBg == nil {
