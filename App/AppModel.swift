@@ -43,6 +43,16 @@ final class AppModel: ObservableObject {
             schedulePersistSessionState()
         }
     }
+    @Published var isMultiExecActive = false
+    @Published var isMultiExecPickerPresented = false
+    @Published var multiExecBroadcastEnabled = false
+    @Published var multiExecSessionIDs: [UUID] = []
+    @Published var multiExecLayoutRaw: String = "grid2x2"
+    @Published var sessionLogActive: Bool = false
+    @Published var sessionLogIncludeTimestamps: Bool = true
+    @Published var sessionLogMaskSecrets: Bool = false
+    @Published var sessionLogActiveURL: URL? = nil
+
     @Published var selectedPanel: String? {
         didSet { schedulePersistSessionState() }
     }
@@ -897,6 +907,7 @@ final class AppModel: ObservableObject {
     }
 
     func closeSession(_ id: UUID) {
+        TerminalHostCache.shared.remove(for: id)
         sessionManager.closeSession(
             id,
             sessions: &sessions,
@@ -905,9 +916,44 @@ final class AppModel: ObservableObject {
         )
     }
 
-    /// Reconnect: replace the session with a new one (fresh id) -> the view is
-    /// recreated and the underlying process restarts.
+    /// Reconnect in-place for terminal sessions to preserve scrollback history.
+    /// Falls back to a fresh session for non-terminal session kinds (e.g. RDP).
     func reconnect(_ session: Session) {
+        guard let idx = sessions.firstIndex(where: { $0.id == session.id }) else { return }
+        guard session.kind == .ssh || session.kind == .sftp || session.kind == .telnet else {
+            newSession(session)
+            return
+        }
+        // Build a refreshed Session copy (fields are immutable `let` constants) without
+        // replacing sessions[idx], so the tab keeps its original id and scrollback buffer.
+        var refreshed = Session(
+            title: session.title,
+            kind: session.kind,
+            node: session.node,
+            password: session.temporary ? session.password : decryptedPassword(for: session.node),
+            panel: session.panel,
+            command: session.command,
+            gatewayPassword: session.temporary ? session.gatewayPassword
+                                               : decryptedGatewayPassword(for: session.node),
+            temporary: session.temporary,
+            hops: hops(for: session.node),
+            oobEnabled: session.temporary ? session.oobEnabled : session.node.oobEnabled,
+            oobUsername: session.temporary ? session.oobUsername : session.node.oobUsername,
+            oobPassword: session.temporary ? session.oobPassword : decryptedOOBPassword(for: session.node)
+        )
+        refreshed.nameInTitle = session.nameInTitle
+        sessionManager.clearEnded(session.id)
+        selectedSessionID = session.id
+        selectedPanel = session.panel
+        NotificationCenter.default.post(
+            name: .ghostSocketReconnectTerminal,
+            object: session.id,
+            userInfo: ["session": refreshed]
+        )
+    }
+
+    /// Start a brand-new session (fresh id) -> recreates the view and clears scrollback history.
+    func newSession(_ session: Session) {
         guard let idx = sessions.firstIndex(where: { $0.id == session.id }) else { return }
         // Re-read the password from the node instead of reusing the one captured when the
         // tab was first opened. Editing the credentials of a failed session and hitting

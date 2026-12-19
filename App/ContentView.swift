@@ -111,6 +111,44 @@ struct ContentView: View {
                 .help(t("Toolbar.Save"))
                 .disabled(!model.dirty)
             }
+            ToolbarItem(id: "sessionLog", placement: .navigation) {
+                Menu {
+                    Button {
+                        NotificationCenter.default.post(name: .ghostSocketToggleSessionLog, object: nil)
+                    } label: {
+                        Label(
+                            model.sessionLogActive ? "Stop Recording Log" : "Start Recording Log",
+                            systemImage: model.sessionLogActive ? "stop.circle.fill" : "record.circle"
+                        )
+                    }
+                    Divider()
+                    Toggle("Timestamps", isOn: $model.sessionLogIncludeTimestamps)
+                    Toggle("Mask Secrets", isOn: $model.sessionLogMaskSecrets)
+                    if let url = model.sessionLogActiveURL {
+                        Divider()
+                        Button {
+                            NSWorkspace.shared.activateFileViewerSelecting([url])
+                        } label: {
+                            Label("Reveal Log File in Finder", systemImage: "folder")
+                        }
+                    }
+                } label: {
+                    Label(
+                        "Session Log",
+                        systemImage: model.sessionLogActive ? "record.circle.fill" : "doc.text"
+                    )
+                }
+                .help("Record Session Log")
+                .disabled(model.selectedSessionID == nil || model.isMultiExecActive)
+            }
+            ToolbarItem(id: "multiExec", placement: .navigation) {
+                Button {
+                    model.isMultiExecPickerPresented = true
+                } label: {
+                    Label("MultiExec", systemImage: model.isMultiExecActive ? "square.grid.2x2.fill" : "square.grid.2x2")
+                }
+                .help("MultiExec (tile and control multiple sessions)")
+            }
             ToolbarItem(id: "expandAll", placement: .navigation) {
                 Button { model.expandAll() } label: {
                     Label(t("Toolbar.ExpandAll"), systemImage: "arrow.up.backward.and.arrow.down.forward")
@@ -255,22 +293,33 @@ struct ContentView: View {
                 // rendered as one greyed-out name. A window with 54 tabs across 12 panels
                 // then showed the two of the current panel and no way to the rest.
                 PanelTabBar()
+                    .disabled(model.isMultiExecActive)
+                    .opacity(model.isMultiExecActive ? 0.45 : 1.0)
                 Divider()
                 SessionTabBar()
+                    .disabled(model.isMultiExecActive)
+                    .opacity(model.isMultiExecActive ? 0.45 : 1.0)
                 Divider()
             }
-            ZStack {
-                // Sessions stay alive in the hierarchy -> the ssh process doesn't restart when switching tabs.
-                ForEach(model.sessions) { session in
-                    SessionView(session: session,
-                                isActive: session.id == model.selectedSessionID,
-                                fontSize: model.terminalFontSize)
-                        .opacity(session.id == model.selectedSessionID ? 1 : 0)
+            if model.isMultiExecActive {
+                MultiExecGridView(model: model, fontSize: model.terminalFontSize)
+                    .sheet(isPresented: $model.isMultiExecPickerPresented) {
+                        MultiExecPickerSheet(model: model)
+                    }
+            } else {
+                ZStack {
+                    // Sessions stay alive in the hierarchy -> the ssh process doesn't restart when switching tabs.
+                    ForEach(model.sessions) { session in
+                        SessionView(session: session,
+                                    isActive: session.id == model.selectedSessionID,
+                                    fontSize: model.terminalFontSize)
+                            .opacity(session.id == model.selectedSessionID ? 1 : 0)
                         .allowsHitTesting(session.id == model.selectedSessionID)
                 }
                 if model.selectedSessionID == nil {
                     placeholder
                 }
+            }
             }
         }
     }

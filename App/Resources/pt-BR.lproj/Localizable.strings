@@ -117,7 +117,7 @@
 "Context.DuplicateTab" = "Duplicar aba";
 "Context.CopyPassword" = "Copiar senha";
 "Context.EditConnection" = "Editar conexão...";
-"Context.RevealInSidebar" = "IR ATÉ NA BARRA LATERAL";
+"Context.RevealInSidebar" = "Mostrar na barra lateral";
 
 /* Sidebar search */
 "Search.Placeholder" = "Buscar conexões";
@@ -556,3 +556,4 @@ Confiar nele memoriza este certificado exato para este host. Você será pergunt
 "Termination.RDP.RemoteClosed.Body" = "O host remoto encerrou a sessão RDP inesperadamente.";
 "Termination.RDP.LicenseError.Title" = "Erro de licenciamento RDP";
 "Termination.RDP.LicenseError.Body" = "O host remoto relatou um erro de licença RDS/CAL.";
+"Context.NewSession" = "Nova sessão";

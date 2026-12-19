@@ -13,6 +13,7 @@ extension Notification.Name {
 }
 
 final class MRNGTerminalView: LocalProcessTerminalView, SessionPreviewing {
+
     let networkHighlighter = NetworkSyntaxHighlighter()
     private var syntaxHighlightScheduled = false
 

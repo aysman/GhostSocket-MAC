@@ -65,6 +65,13 @@ final class SessionHostView<Content: NSView>: NSView {
         // .whenActive: nothing until the tab is shown; isActive's didSet does it then.
     }
 
+    override func layout() {
+        super.layout()
+        if isActive && bounds.size != .zero {
+            syncNow()
+        }
+    }
+
     private func syncNow() {
         pending?.cancel()
         pending = nil

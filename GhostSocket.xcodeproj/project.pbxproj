@@ -74,6 +74,7 @@
 		B1BAF1E8EE85099C36C4ED5E /* RemoteClipboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 78A4995849121C8A6BD35FBA /* RemoteClipboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B4783E276475216389C2E70C /* FileTransferClipboardHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D7E014C5F3F991DD8A24807 /* FileTransferClipboardHandler.swift */; };
 		B80D2F18032E421D0BBDF4F1 /* TerminalContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AAEE0343EAAD086BF731320 /* TerminalContainer.swift */; };
+		BB29819BD00253B6DF41BA49 /* MultiExec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F7D1578F1347C67B54D24D0 /* MultiExec.swift */; };
 		BDEFA7A22D501C738F89E831 /* ESX.png in Resources */ = {isa = PBXBuildFile; fileRef = 5C90FA1E178E22EF69A274F7 /* ESX.png */; };
 		BE055BC4B277E8F9C7E04D30 /* Log.png in Resources */ = {isa = PBXBuildFile; fileRef = ABEBA74DBC8F7995AC44E69B /* Log.png */; };
 		BEE9A48996AD1018CE76B219 /* Firewall.png in Resources */ = {isa = PBXBuildFile; fileRef = 30717200A0EC7308B097F988 /* Firewall.png */; };
@@ -153,6 +154,7 @@
 		35D525F322F7A021046C5871 /* WiFi.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = WiFi.png; sourceTree = "<group>"; };
 		3ACE41C96D537C72FAEBBE7C /* RemoteClipboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RemoteClipboard.entitlements; sourceTree = "<group>"; };
 		3EF9642FE7F051CE1533E625 /* SessionModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionModels.swift; sourceTree = "<group>"; };
+		3F7D1578F1347C67B54D24D0 /* MultiExec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiExec.swift; sourceTree = "<group>"; };
 		457AF0734FADA7C95C353149 /* Domain Controller.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Domain Controller.png"; sourceTree = "<group>"; };
 		4C80A02722AA78BB627BC211 /* MRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MRemoteApp.swift; sourceTree = "<group>"; };
 		4CBB67A770779454D9761B3A /* HTTPView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPView.swift; sourceTree = "<group>"; };
@@ -290,6 +292,7 @@
 				8BFB2C32055FA078C2042034 /* MasterPassword.swift */,
 				BE8099E65E0A9FDB3AE5697D /* MasterPasswordUI.swift */,
 				4C80A02722AA78BB627BC211 /* MRemoteApp.swift */,
+				3F7D1578F1347C67B54D24D0 /* MultiExec.swift */,
 				A1B7E8FC598C7F8140543C9A /* NetworkSyntaxHighlighter.swift */,
 				1B3E2824E8FA2540DEA80028 /* PasswordManagerView.swift */,
 				8356BE875D2F64EEBF569B6C /* Preferences.swift */,
@@ -604,6 +607,7 @@
 				C9D6CF8B6997EEDE43EB58D8 /* MRemoteApp.swift in Sources */,
 				7B69148FB4D86DEFB9688F09 /* MasterPassword.swift in Sources */,
 				C0F1DB54172F58849D516BE6 /* MasterPasswordUI.swift in Sources */,
+				BB29819BD00253B6DF41BA49 /* MultiExec.swift in Sources */,
 				2D219D3DBE526273449E2529 /* NetworkSyntaxHighlighter.swift in Sources */,
 				53C4D27B4C71F78CC07B6B0D /* PasswordManagerView.swift in Sources */,
 				EF43854AC5EB24FB847B5C23 /* Preferences.swift in Sources */,

@@ -5,6 +5,10 @@
 import SwiftUI
 import AppKit
 import SwiftTerm
+
+extension Notification.Name {
+    static let ghostSocketReconnectTerminal = Notification.Name("ghostSocketReconnectTerminal")
+}
 import MRNGCore
 
 enum CursorBlinkSpeed: String, CaseIterable, Identifiable {
@@ -46,7 +50,44 @@ enum CursorBlinkSpeed: String, CaseIterable, Identifiable {
 ///     stored on the SwiftUI Coordinator so that `setTerminalTitle` can flow
 ///     into the model and re-render the SessionTabBar.
 
+@MainActor
+final class TerminalHostCache {
+    static let shared = TerminalHostCache()
+
+    struct Entry {
+        let host: SessionHostView<MRNGTerminalView>
+        let coordinator: TerminalCoordinator
+    }
+
+    private var entries: [UUID: Entry] = [:]
+
+    func entry(for sessionID: UUID) -> Entry? {
+        entries[sessionID]
+    }
+
+    func store(host: SessionHostView<MRNGTerminalView>, coordinator: TerminalCoordinator, for sessionID: UUID) {
+        entries[sessionID] = Entry(host: host, coordinator: coordinator)
+    }
+
+    func remove(for sessionID: UUID) {
+        entries.removeValue(forKey: sessionID)
+    }
+}
+
 final class TerminalCoordinator: NSObject, LocalProcessTerminalViewDelegate {
+    var pendingReconnect: (() -> Void)?
+    var reconnectObserver: NSObjectProtocol?
+    var multiExecObserver: NSObjectProtocol?
+    var reconnectHandler: ((Session) -> Void)?
+
+    deinit {
+        if let observer = reconnectObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = multiExecObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
 
     var sessionKind: Session.Kind = .ssh
     var onTitleChange: (String) -> Void = { _ in }
@@ -76,6 +117,14 @@ final class TerminalCoordinator: NSObject, LocalProcessTerminalViewDelegate {
         source: TerminalView,
         exitCode: Int32?
     ) {
+        if let reconnect = pendingReconnect {
+            pendingReconnect = nil
+            DispatchQueue.main.async {
+                reconnect()
+            }
+            return
+        }
+
         if let code = exitCode, code != 0,
            (sessionKind == .ssh || sessionKind == .sftp),
            let term = source as? MRNGTerminalView {
@@ -100,6 +149,7 @@ struct TerminalContainer: NSViewRepresentable {
 
     var onTitleChange: (String) -> Void = { _ in }
     var onEnded: () -> Void = {}
+    var onMultiExecInput: ((ArraySlice<UInt8>) -> Void)? = nil
 
     func makeCoordinator() -> TerminalCoordinator {
         let coordinator = TerminalCoordinator()
@@ -114,6 +164,39 @@ struct TerminalContainer: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> SessionHostView<MRNGTerminalView> {
+        if let existing = TerminalHostCache.shared.entry(for: session.id) {
+            let host = existing.host
+            host.removeFromSuperview()
+            host.isHidden = false
+            host.alphaValue = 1.0
+            host.isActive = isActive
+
+            let term = host.content
+            term.isHidden = false
+            term.alphaValue = 1.0
+            term.isActiveTab = isActive
+
+            existing.coordinator.onTitleChange = onTitleChange
+            existing.coordinator.onProcessExit = { _ in
+                onEnded()
+            }
+
+            DispatchQueue.main.async { [weak host, weak term] in
+                guard let host, let term else { return }
+                host.isHidden = false
+                term.isHidden = false
+                if host.bounds.size != .zero {
+                    term.frame = host.bounds
+                }
+                host.needsLayout = true
+                host.layoutSubtreeIfNeeded()
+                term.needsLayout = true
+                term.layoutSubtreeIfNeeded()
+                term.setNeedsDisplay(term.bounds)
+                host.setNeedsDisplay(host.bounds)
+            }
+            return host
+        }
 
         let term = MRNGTerminalView(
             frame: NSRect(x: 0, y: 0, width: 800, height: 480)
@@ -148,27 +231,27 @@ struct TerminalContainer: NSViewRepresentable {
         )
         host.isActive = isActive
 
-        let startProcess: (SSHTransportMode) -> Void = { [weak term] transportMode in
+        let startProcessForSession: (Session, SSHTransportMode) -> Void = { [weak term] activeSession, transportMode in
             guard let term else { return }
 
-            if (session.kind == .ssh || session.kind == .sftp),
-               let validationError = SSHArgumentValidator.validateSession(session) {
+            if (activeSession.kind == .ssh || activeSession.kind == .sftp),
+               let validationError = SSHArgumentValidator.validateSession(activeSession) {
                 term.feed(text: "\r\n\u{001B}[31m[Security]\u{001B}[0m \(validationError)\r\n")
                 onEnded()
                 return
             }
 
             // Arm credentials only for the real terminal process, never for a probe.
-            if session.kind == .ssh || session.kind == .sftp || (session.kind == .telnet && session.oobEnabled) {
-                let oobCreds: (username: String, password: String)? = session.oobEnabled
-                    ? (username: session.oobUsername, password: session.oobPassword)
+            if activeSession.kind == .ssh || activeSession.kind == .sftp || (activeSession.kind == .telnet && activeSession.oobEnabled) {
+                let oobCreds: (username: String, password: String)? = activeSession.oobEnabled
+                    ? (username: activeSession.oobUsername, password: activeSession.oobPassword)
                     : nil
-                let stage1Answers: [(host: String, password: String)] = (session.kind == .telnet)
+                let stage1Answers: [(host: String, password: String)] = (activeSession.kind == .telnet)
                     ? []
-                    : session.hops.map { (host: $0.host, password: $0.password) }
-                        + [(host: session.node.hostname, password: session.password)]
-                let telnetStage1: (username: String, password: String)? = (session.kind == .telnet && session.oobEnabled)
-                    ? (username: session.node.username, password: session.password)
+                    : activeSession.hops.map { (host: $0.host, password: $0.password) }
+                        + [(host: activeSession.node.hostname, password: activeSession.password)]
+                let telnetStage1: (username: String, password: String)? = (activeSession.kind == .telnet && activeSession.oobEnabled)
+                    ? (username: activeSession.node.username, password: activeSession.password)
                     : nil
                 term.armPasswordPrompts(
                     stage1Answers,
@@ -177,7 +260,7 @@ struct TerminalContainer: NSViewRepresentable {
                 )
             }
 
-            let launch = SSHLauncher.command(for: session, transportMode: transportMode)
+            let launch = SSHLauncher.command(for: activeSession, transportMode: transportMode)
             term.startProcess(
                 executable: launch.executable,
                 args: launch.args,
@@ -191,6 +274,10 @@ struct TerminalContainer: NSViewRepresentable {
             }
         }
 
+        let startProcess: (SSHTransportMode) -> Void = { transportMode in
+            startProcessForSession(session, transportMode)
+        }
+
         if (session.kind == .ssh || session.kind == .sftp),
            session.hops.isEmpty,
            SSHArgumentValidator.validateSession(session) == nil {
@@ -201,6 +288,59 @@ struct TerminalContainer: NSViewRepresentable {
             startProcess(.system)
         }
 
+        context.coordinator.reconnectHandler = { [weak term, weak coordinator = context.coordinator] refreshedSession in
+            guard let term else { return }
+            let mode: SSHTransportMode
+            if (refreshedSession.kind == .ssh || refreshedSession.kind == .sftp),
+               refreshedSession.hops.isEmpty,
+               SSHArgumentValidator.validateSession(refreshedSession) == nil {
+                let cacheKey = SSHLauncher.transportCacheKey(for: refreshedSession)
+                mode = SSHTransportResolver.cachedMode(for: cacheKey) ?? .system
+            } else {
+                mode = .system
+            }
+            let beginReconnect: () -> Void = {
+                term.feed(text: "\r\n\u{001B}[90m--- Reconnecting... ---\u{001B}[0m\r\n")
+                startProcessForSession(refreshedSession, mode)
+            }
+            if term.process.running {
+                coordinator?.pendingReconnect = beginReconnect
+                term.process.terminate()
+            } else {
+                beginReconnect()
+            }
+        }
+
+        let sessionID = session.id
+        context.coordinator.reconnectObserver = NotificationCenter.default.addObserver(
+            forName: .ghostSocketReconnectTerminal,
+            object: nil,
+            queue: .main
+        ) { [weak coordinator = context.coordinator] note in
+            guard (note.object as? UUID) == sessionID else { return }
+            let refreshed = (note.userInfo?["session"] as? Session) ?? session
+            MainActor.assumeIsolated {
+                coordinator?.reconnectHandler?(refreshed)
+            }
+        }
+
+
+        context.coordinator.multiExecObserver = NotificationCenter.default.addObserver(
+            forName: .ghostSocketMultiExecInput,
+            object: nil,
+            queue: .main
+        ) { [weak term] note in
+            guard let term,
+                  let sourceID = note.userInfo?["sourceID"] as? UUID,
+                  sourceID != sessionID,
+                  let targetIDs = note.userInfo?["targetIDs"] as? [UUID],
+                  targetIDs.contains(sessionID),
+                  let bytes = note.userInfo?["bytes"] as? [UInt8],
+                  term.process.running else { return }
+            term.process.send(data: bytes[...])
+        }
+
+        TerminalHostCache.shared.store(host: host, coordinator: context.coordinator, for: session.id)
         return host
     }
 
@@ -225,6 +365,7 @@ struct TerminalContainer: NSViewRepresentable {
 
         term.optionAsMetaKey = optionAsMetaKey
         term.applyScrollbackLines(scrollbackLines)
+        host.isActive = isActive
         term.isActiveTab = isActive
 
         context.coordinator.sessionKind = session.kind

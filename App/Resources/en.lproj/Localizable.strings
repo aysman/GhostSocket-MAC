@@ -117,7 +117,7 @@
 "Context.DuplicateTab" = "Duplicate tab";
 "Context.CopyPassword" = "Copy password";
 "Context.EditConnection" = "Edit connection...";
-"Context.RevealInSidebar" = "GO TO IN SIDEBAR";
+"Context.RevealInSidebar" = "Show in Sidebar";
 
 /* Sidebar search */
 "Search.Placeholder" = "Search connections";
@@ -556,3 +556,4 @@ Trusting it remembers this exact certificate for this host. You will be asked ag
 "Termination.RDP.RemoteClosed.Body" = "The remote host closed the RDP session unexpectedly.";
 "Termination.RDP.LicenseError.Title" = "RDP licensing error";
 "Termination.RDP.LicenseError.Body" = "The remote host reported an RDS/CAL licensing error.";
+"Context.NewSession" = "New Session";

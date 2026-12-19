@@ -117,7 +117,7 @@
 "Context.DuplicateTab" = "Sekmeyi çoğalt";
 "Context.CopyPassword" = "Parolayı kopyala";
 "Context.EditConnection" = "Bağlantıyı düzenle...";
-"Context.RevealInSidebar" = "KENAR ÇUBUĞUNDA GÖSTER";
+"Context.RevealInSidebar" = "Kenar çubuğunda göster";
 
 /* Sidebar search */
 "Search.Placeholder" = "Bağlantılarda ara";
@@ -556,3 +556,4 @@ Buna güvenmek, bu sunucu için tam olarak bu sertifikayı hatırlar. Değişirs
 "Termination.RDP.RemoteClosed.Body" = "Uzak ana bilgisayar RDP oturumunu beklenmedik şekilde kapattı.";
 "Termination.RDP.LicenseError.Title" = "RDP lisans hatası";
 "Termination.RDP.LicenseError.Body" = "Uzak ana bilgisayar bir RDS/CAL lisans hatası bildirdi.";
+"Context.NewSession" = "Yeni oturum";

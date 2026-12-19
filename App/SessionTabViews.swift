@@ -3,6 +3,10 @@
 // See LICENSE for full text.
 
 import SwiftUI
+
+extension Notification.Name {
+    static let ghostSocketToggleSessionLog = Notification.Name("ghostSocketToggleSessionLog")
+}
 import AppKit
 import UniformTypeIdentifiers
 import MRNGCore
@@ -161,6 +165,7 @@ struct SessionTabView: View {
         )
         .contextMenu {
             Button(t("Context.Reconnect")) { model.reconnect(session) }
+            Button(t("Context.NewSession")) { model.newSession(session) }
             Button(t("Context.Disconnect")) { model.closeSession(session.id) }
             if session.kind == .rdp {
                 Divider()
@@ -209,13 +214,28 @@ struct SessionView: View {
         switch session.kind {
         case .ssh, .telnet:
             VStack(spacing: 0) {
-                sessionLogToolbar
-                if isSearchVisible {
+                                if isSearchVisible {
                     Divider()
                     terminalSearchBar
                 }
                 Divider()
                 terminalBody
+            .onReceive(NotificationCenter.default.publisher(for: .ghostSocketToggleSessionLog)) { _ in
+                guard isActive else { return }
+                if isLogging { stopLogging() } else { startLogging() }
+                model.sessionLogActive = isLogging
+                model.sessionLogActiveURL = activeLogURL
+            }
+            .onChange(of: model.sessionLogIncludeTimestamps) { _, newValue in
+                guard isActive else { return }
+                includeTimestamps = newValue
+                SessionViews.shared.recorder(for: session.id).setIncludeTimestamps(newValue)
+            }
+            .onChange(of: model.sessionLogMaskSecrets) { _, newValue in
+                guard isActive else { return }
+                maskSecrets = newValue
+                SessionViews.shared.recorder(for: session.id).setMaskSecrets(newValue)
+            }
             }
             .onReceive(NotificationCenter.default.publisher(for: .ghostSocketToggleTerminalFind)) { _ in
                 guard isActive else { return }
@@ -233,8 +253,15 @@ struct SessionView: View {
         }
     }
 
+    @ViewBuilder
     private var terminalBody: some View {
-TerminalContainer(
+        if model.isMultiExecActive {
+            MultiExecGridView(model: model, fontSize: fontSize)
+                .sheet(isPresented: $model.isMultiExecPickerPresented) {
+                    MultiExecPickerSheet(model: model)
+                }
+        } else {
+            TerminalContainer(
                 session: session,
                 isActive: isActive,
                 fontSize: fontSize,
@@ -248,6 +275,10 @@ TerminalContainer(
                 onEnded: { model.sessionEnded(session.id) }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .sheet(isPresented: $model.isMultiExecPickerPresented) {
+                MultiExecPickerSheet(model: model)
+            }
+        }
     }
 
 
@@ -383,8 +414,7 @@ TerminalContainer(
             ))
             .toggleStyle(.switch)
             .controlSize(.small)
-
-            Toggle("Timestamps", isOn: $includeTimestamps)
+Toggle("Timestamps", isOn: $includeTimestamps)
                 .toggleStyle(.checkbox)
                 .controlSize(.small)
                 .onChange(of: includeTimestamps) { _, newValue in

@@ -111,7 +111,7 @@
 "Context.DuplicateTab" = "Duplica tab";
 "Context.CopyPassword" = "Copiaza parola";
 "Context.EditConnection" = "Editeaza conexiunea...";
-"Context.RevealInSidebar" = "GO TO IN SIDEBAR";
+"Context.RevealInSidebar" = "Afișează în bara laterală";
 
 /* Cautare sidebar */
 "Search.Placeholder" = "Cauta conexiuni";
@@ -558,3 +558,4 @@ Daca ai incredere, exact acest certificat este retinut pentru acest host. Vei fi
 "Termination.RDP.RemoteClosed.Body" = "Gazda la distanță a închis sesiunea RDP în mod neașteptat.";
 "Termination.RDP.LicenseError.Title" = "Eroare de licențiere RDP";
 "Termination.RDP.LicenseError.Body" = "Gazda la distanță a raportat o eroare de licență RDS/CAL.";
+"Context.NewSession" = "Sesiune nouă";
