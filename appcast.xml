@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <channel>
+        <title>GhostSocket Changelog</title>
+        <link>https://raw.githubusercontent.com/aysman/GhostSocket-MAC/main/appcast.xml</link>
+        <description>Most recent changes with links to updates.</description>
+        <language>en</language>
+        <item>
+            <title>GhostSocket 2.2.1</title>
+            <pubDate>Sat, 19 Dec 2026 10:29:06 +0000</pubDate>
+            <sparkle:version>2113</sparkle:version>
+            <sparkle:shortVersionString>2.2.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/aysman/GhostSocket-MAC/releases/download/v2.2.1/GhostSocket-2.2.1.zip"
+                sparkle:edSignature="lmc9/PHKiD3jTYlqslhYk+g+fL3t9AS+r8xZoXDRDfoAgfRiX+Z+5QouqZg9YvEn1ZhkI8Pk57ReOddkbbNBBg==" length="30143675"
+                type="application/octet-stream" />
+        </item>
+    </channel>
+</rss>
