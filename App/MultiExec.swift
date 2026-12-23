@@ -307,7 +307,7 @@ struct MultiExecGridView: View {
                 Text("MultiExec (\(activeSessions.count))")
                     .font(.caption.weight(.semibold))
 
-                Toggle("Broadcast input", isOn: $model.multiExecBroadcastEnabled)
+                Toggle("Send to All", isOn: $model.multiExecBroadcastEnabled)
                     .toggleStyle(.switch)
                     .controlSize(.small)
 

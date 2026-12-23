@@ -199,7 +199,7 @@ struct SessionView: View {
 
     @State private var isLogging = false
     @State private var includeTimestamps = true
-    @State private var maskSecrets = false
+    @State private var maskSecrets = true
     @State private var activeLogURL: URL?
     @State private var logErrorMessage: String?
 

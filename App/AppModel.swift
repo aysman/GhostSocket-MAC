@@ -50,7 +50,7 @@ final class AppModel: ObservableObject {
     @Published var multiExecLayoutRaw: String = "grid2x2"
     @Published var sessionLogActive: Bool = false
     @Published var sessionLogIncludeTimestamps: Bool = true
-    @Published var sessionLogMaskSecrets: Bool = false
+    @Published var sessionLogMaskSecrets: Bool = true
     @Published var sessionLogActiveURL: URL? = nil
 
     @Published var selectedPanel: String? {
@@ -908,6 +908,7 @@ final class AppModel: ObservableObject {
 
     func closeSession(_ id: UUID) {
         TerminalHostCache.shared.remove(for: id)
+        multiExecSessionIDs.removeAll { $0 == id }
         sessionManager.closeSession(
             id,
             sessions: &sessions,

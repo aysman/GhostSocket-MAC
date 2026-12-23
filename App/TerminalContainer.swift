@@ -5,11 +5,11 @@
 import SwiftUI
 import AppKit
 import SwiftTerm
+import MRNGCore
 
 extension Notification.Name {
     static let ghostSocketReconnectTerminal = Notification.Name("ghostSocketReconnectTerminal")
 }
-import MRNGCore
 
 enum CursorBlinkSpeed: String, CaseIterable, Identifiable {
     case off, slow, medium, fast

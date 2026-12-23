@@ -367,10 +367,18 @@ if command -v gh >/dev/null 2>&1; then
         --repo "$REPO_RELEASES" \
         --clobber
     else
-      gh release create "v${NEW_VER}" "$ZIP_PATH" "$DMG_PATH" "$SRC_PATH" \
-        --repo "$REPO_RELEASES" \
-        --title "GhostSocket ${NEW_VER}" \
-        --notes "Release ${NEW_VER} (build ${NEW_BUILD})"
+      NOTES_FILE="${PROJECT_DIR}/RELEASE_NOTES.md"
+      if [[ -s "$NOTES_FILE" ]]; then
+        gh release create "v${NEW_VER}" "$ZIP_PATH" "$DMG_PATH" "$SRC_PATH" \
+          --repo "$REPO_RELEASES" \
+          --title "GhostSocket ${NEW_VER}" \
+          --notes-file "$NOTES_FILE"
+      else
+        gh release create "v${NEW_VER}" "$ZIP_PATH" "$DMG_PATH" "$SRC_PATH" \
+          --repo "$REPO_RELEASES" \
+          --title "GhostSocket ${NEW_VER}" \
+          --notes "Release ${NEW_VER} (build ${NEW_BUILD})"
+      fi
     fi
 
     echo "==> Aktualizowanie appcast.xml w ${REPO_RELEASES}..."

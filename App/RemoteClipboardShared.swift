@@ -42,7 +42,11 @@ enum RemoteClipboard {
             if let h = try? FileHandle(forWritingTo: url) {
                 h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close()
             } else {
-                try? Data(line.utf8).write(to: url)
+                fm.createFile(
+                    atPath: url.path,
+                    contents: Data(line.utf8),
+                    attributes: [.posixPermissions: NSNumber(value: Int16(0o600))]
+                )
             }
         }
     }
@@ -95,6 +99,10 @@ enum RemoteClipboard {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
             try JSONEncoder().encode(self).write(to: url, options: .atomic)
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: NSNumber(value: Int16(0o600))],
+                ofItemAtPath: url.path
+            )
         }
 
         /// Every identifier this manifest describes, implied folders included.

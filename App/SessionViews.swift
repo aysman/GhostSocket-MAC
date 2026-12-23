@@ -33,7 +33,7 @@ final class SessionLogRecorder: @unchecked Sendable {
         return df
     }()
 
-    init(includeTimestamps: Bool = true, maskSecrets: Bool = false) {
+    init(includeTimestamps: Bool = true, maskSecrets: Bool = true) {
         self.includeTimestamps = includeTimestamps
         self.maskSecrets = maskSecrets
     }
@@ -188,6 +188,7 @@ final class SessionViews {
 
     func register(_ id: UUID, _ view: SessionPreviewing) {
         map = map.filter { $0.value.view != nil }
+        recorders = recorders.filter { $0.key == id || map[$0.key] != nil }
         map[id] = Box(view)
     }
 
